@@ -56,6 +56,32 @@
   .ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .ctrl button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);font:600 12px system-ui;padding:5px 10px;border-radius:7px;cursor:pointer}
   .ctrl button.on{color:var(--txt);border-color:#3a4656;background:#222b36}
+  .cinta-top{display:flex;align-items:center;gap:14px;margin:18px 28px 0;padding:8px 0 8px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .cinta-tit{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
+  .cinta-top .cinta{flex:1;min-width:0}
+  .comp{padding:0}
+  .comp summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:12px;padding:16px 22px;user-select:none}
+  .comp summary::-webkit-details-marker{display:none}
+  .comp summary span:first-child{font-size:13px;font-weight:600}
+  .comp summary small{color:var(--mut);font-size:12px;flex:1}
+  .comp .flecha{color:var(--mut);transition:transform .2s}
+  .comp details[open] .flecha{transform:rotate(180deg)}
+  .comp summary:hover .flecha,.comp summary:hover span:first-child{color:var(--acc)}
+  .comp table{margin:0 22px 6px;width:calc(100% - 44px)}
+  .comp .nota{padding:0 22px 16px}
+  .cinta{overflow:hidden;position:relative;padding:6px 0;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+  .pista{display:inline-flex;white-space:nowrap;animation:correr 60s linear infinite;will-change:transform}
+  .cinta:hover .pista{animation-play-state:paused}
+  @keyframes correr{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .it{display:inline-flex;align-items:baseline;gap:8px;padding:6px 14px;margin-right:14px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:14px;transition:background 1.2s}
+  .it b{font-weight:700;letter-spacing:.3px}
+  .it .px{color:var(--txt)}
+  .it .vr{font-weight:600;font-size:13px}
+  .it .ps{color:var(--mut);font-size:12px}
+  .it.fl-up{background:rgba(47,191,113,.22);transition:none}
+  .it.fl-down{background:rgba(240,82,79,.22);transition:none}
+  @media (prefers-reduced-motion: reduce){ .pista{animation:none;flex-wrap:wrap;white-space:normal} }
   .usd{font-size:13.5px;color:var(--mut);margin-top:6px}
   .usd b{color:var(--txt);font-weight:600}
   .chtop{display:flex;justify-content:flex-end;margin-top:10px;margin-bottom:-6px}
@@ -77,6 +103,8 @@
     main{grid-template-columns:1fr;padding:16px}
     header{flex-direction:column;align-items:flex-start;gap:10px;padding:16px}
     #avisos,footer{padding-left:16px;padding-right:16px}
+    .cinta-top{margin:14px 16px 0}
+    .cinta-tit{display:none}
     .hist{margin:0 16px 18px}
     svg.hchart{height:260px}
     .valor{font-size:36px}
@@ -94,6 +122,7 @@
   </div>
 </header>
 <div id="avisos"></div>
+<div class="cinta-top"><span class="cinta-tit">MSCI Merval</span><div class="cinta"><div class="pista" id="pista-merval"></div></div></div>
 <main id="main"></main>
 <section class="card hist">
   <div class="cab">
@@ -158,15 +187,49 @@ function columna(r){
         <div class="chtop"><span class="ctrl mini" data-id="${id}"><button data-m="ARS" class="on">$</button><button data-m="USD">US$</button></span></div>
         <svg class="chart" id="ch-${id}" viewBox="0 0 640 210" preserveAspectRatio="none"></svg>
       </div>
-      <div class="card">
-        <div class="tit-tabla"><span>Componentes</span><small id="n-${id}"></small></div>
-        <table><thead><tr><th>Especie</th><th>Último</th><th>Var %</th><th>Peso</th><th>Aporte (pts)</th></tr></thead>
-        <tbody id="tb-${id}"></tbody></table>
-        <div class="nota" id="nota-${id}"></div>
+      <div class="card comp">
+        <details>
+          <summary><span>Composición</span><small id="n-${id}"></small><span class="flecha">▾</span></summary>
+          <table><thead><tr><th>Especie</th><th>Último</th><th>Var %</th><th>Peso</th><th>Aporte (pts)</th></tr></thead>
+          <tbody id="tb-${id}"></tbody></table>
+          <div class="nota" id="nota-${id}"></div>
+        </details>
       </div>`;
     document.getElementById("main").appendChild(col);
   }
   return id;
+}
+
+const CINTA = {};
+function itemCinta(c){
+  const dir = c.var_pct>0.00001 ? "▲" : c.var_pct<-0.00001 ? "▼" : "■";
+  return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo)}</span><span class="vr ${cls(c.var_pct)}">${dir} ${fmt(Math.abs(c.var_pct))}%</span><span class="ps">${fmt(c.peso_pct,1)}%</span>`;
+}
+function cinta(id, comps){
+  const pista = document.getElementById("pista-"+id);
+  const orden = [...comps].sort((a,b)=>b.peso_pct-a.peso_pct);
+  const clave = orden.map(c=>c.ticker).join(",");
+  const prev = CINTA[id] || {};
+  if (prev.clave !== clave) {
+    // se arma una sola vez (dos copias seguidas para que el giro no tenga cortes)
+    const html = orden.map(c=>`<span class="it" data-t="${c.ticker}">${itemCinta(c)}</span>`).join("");
+    pista.innerHTML = html + html;
+    const pxSeg = 45;
+    requestAnimationFrame(()=>{ pista.style.animationDuration = (pista.scrollWidth/2/pxSeg).toFixed(1)+"s"; });
+    CINTA[id] = {clave, px:{}};
+  } else {
+    for (const c of orden) {
+      const antes = prev.px[c.ticker];
+      pista.querySelectorAll(`.it[data-t="${c.ticker}"]`).forEach(el=>{
+        el.innerHTML = itemCinta(c);
+        if (antes != null && antes !== c.ultimo) {
+          el.classList.remove("fl-up","fl-down"); void el.offsetWidth;
+          el.classList.add(c.ultimo>antes ? "fl-up" : "fl-down");
+        }
+      });
+    }
+  }
+  for (const c of orden) CINTA[id].px[c.ticker] = c.ultimo;
 }
 
 function grafico(id, r){
@@ -239,6 +302,7 @@ function render(d){
       <td class="num"><div class="aporte"><span class="${cls(c.aporte_pts)}">${sg(c.aporte_pts)}${fmt(c.aporte_pts)}</span>
         <span class="track" style="justify-content:${c.aporte_pts>=0?'flex-start':'flex-end'}"><span class="barra" style="width:${(Math.abs(c.aporte_pts)/maxAp*62).toFixed(0)}px;background:${c.aporte_pts>=0?'var(--up)':'var(--down)'}"></span></span></div></td></tr>`).join("");
     document.getElementById("n-"+id).textContent = `${r.componentes.length} especies · ordenadas por aporte`;
+    if (r.clave === "merval") cinta("merval", r.componentes);
 
     document.getElementById("nota-"+id).textContent = (r.avisos||[]).join(" ");
     if(r.sin_precio.length) avisos.push(`<b>${r.nombre}:</b> sin precio para ${r.sin_precio.join(", ")}.`);
