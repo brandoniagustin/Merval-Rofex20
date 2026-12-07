@@ -41,5 +41,5 @@ jobs:
               git push -q origin "HEAD:$RAMA" || echo "No pude guardar esta vuelta, sigo"
             fi
             [[ "$(hora)" < "$HASTA" ]] || break
-            sleep $(( 300 - $(date +%s) % 300 ))
+            sleep $(( 600 - $(date +%s) % 600 ))
           done
