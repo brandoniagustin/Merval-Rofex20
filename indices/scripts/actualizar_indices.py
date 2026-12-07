@@ -53,6 +53,12 @@ def precios_byma(tickers):
     return out, (max(horas) if horas else None)
 
 
+def hms(hora):
+    """'14:34:54' o '14:34' -> (14, 34, 54) / (14, 34, 0)"""
+    partes = [int(x) for x in str(hora).split(":")]
+    return (partes + [0, 0, 0])[:3]
+
+
 def adr_ggal_yahoo(hora_local, ahora):
     """Precio del ADR de GGAL (NASDAQ) al minuto de la última operación local. Si NASDAQ todavía
     no abrió, devuelve el cierre anterior. Devuelve (precio, 'HH:MM') o (None, None)."""
@@ -62,7 +68,7 @@ def adr_ggal_yahoo(hora_local, ahora):
         r.raise_for_status()
         res = r.json()["chart"]["result"][0]
         ts, cierres = res.get("timestamp") or [], res["indicators"]["quote"][0].get("close") or []
-        h, m, s = (int(v) for v in hora_local.split(":"))
+        h, m, s = hms(hora_local)
         objetivo = ahora.replace(hour=h, minute=m, second=s, microsecond=0).timestamp()
         mejor = None
         for t, c in zip(ts, cierres):
@@ -109,7 +115,7 @@ def main():
     previo = leer_json(ruta_latest, {})
     series_prev = {i["clave"]: i.get("serie", []) for i in previo.get("indices", [])} if previo.get("fecha") == hoy else {}
 
-    h, m, s = (int(v) for v in hora_datos.split(":"))
+    h, m, s = hms(hora_datos)
     ts_ms = int(ahora.replace(hour=h, minute=m, second=s, microsecond=0).timestamp() * 1000)
 
     salida = []
