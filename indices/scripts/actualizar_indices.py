@@ -204,6 +204,13 @@ def main():
             w.writeheader()
             w.writerows({k: fh.get(k, "") for k in campos} for fh in filas_h)
 
+    # noticias (como máximo cada 30 minutos; si falla no afecta a los índices)
+    try:
+        import noticias
+        noticias.actualizar(DATA)
+    except Exception as e:
+        print(f"Noticias: {e}")
+
     for r in salida:
         print(f'{r["nombre"]:12} {r["valor"]:>14,.2f}  {r["var_pct"]:+.2f}%  (datos {hora_datos})')
 
