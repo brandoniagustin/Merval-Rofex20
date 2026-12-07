@@ -78,7 +78,6 @@
   .it b{font-weight:700;letter-spacing:.3px}
   .it .px{color:var(--txt)}
   .it .vr{font-weight:600;font-size:13px}
-  .it .ps{color:var(--mut);font-size:12px}
   .it.fl-up{background:rgba(47,191,113,.22);transition:none}
   .it.fl-down{background:rgba(240,82,79,.22);transition:none}
   @media (prefers-reduced-motion: reduce){ .pista{animation:none;flex-wrap:wrap;white-space:normal} }
@@ -203,7 +202,7 @@ function columna(r){
 const CINTA = {};
 function itemCinta(c){
   const dir = c.var_pct>0.00001 ? "▲" : c.var_pct<-0.00001 ? "▼" : "■";
-  return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo)}</span><span class="vr ${cls(c.var_pct)}">${dir} ${fmt(Math.abs(c.var_pct))}%</span><span class="ps">${fmt(c.peso_pct,1)}%</span>`;
+  return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo)}</span><span class="vr ${cls(c.var_pct)}">${dir} ${fmt(Math.abs(c.var_pct))}%</span>`;
 }
 function cinta(id, comps){
   const pista = document.getElementById("pista-"+id);
