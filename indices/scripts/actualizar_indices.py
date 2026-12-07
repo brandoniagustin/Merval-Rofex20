@@ -53,6 +53,37 @@ def precios_byma(tickers):
     return out, (max(horas) if horas else None)
 
 
+def adr_ggal_yahoo(hora_local, ahora):
+    """Precio del ADR de GGAL (NASDAQ) al minuto de la última operación local. Si NASDAQ todavía
+    no abrió, devuelve el cierre anterior. Devuelve (precio, 'HH:MM') o (None, None)."""
+    url = "https://query1.finance.yahoo.com/v8/finance/chart/GGAL?interval=1m&range=1d"
+    try:
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+        r.raise_for_status()
+        res = r.json()["chart"]["result"][0]
+        ts, cierres = res.get("timestamp") or [], res["indicators"]["quote"][0].get("close") or []
+        h, m, s = (int(v) for v in hora_local.split(":"))
+        objetivo = ahora.replace(hour=h, minute=m, second=s, microsecond=0).timestamp()
+        mejor = None
+        for t, c in zip(ts, cierres):
+            if c is not None and t <= objetivo:
+                mejor = (t, c)
+        if mejor:
+            return float(mejor[1]), datetime.fromtimestamp(mejor[0], ART).strftime("%H:%M")
+        previo = res["meta"].get("chartPreviousClose") or res["meta"].get("previousClose")
+        return (float(previo), "cierre ant.") if previo else (None, None)
+    except Exception as e:
+        print(f"Yahoo (ADR GGAL) falló: {e}")
+        return None, None
+
+
+def leer_ccl(ruta):
+    if not os.path.exists(ruta):
+        return []
+    with open(ruta, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
 def leer_json(ruta, defecto):
     try:
         with open(ruta, encoding="utf-8") as f:
@@ -65,7 +96,7 @@ def main():
     with open(os.path.join(RAIZ, "carteras.json"), encoding="utf-8") as f:
         cfg = json.load(f)
     indices = construir(cfg)
-    tickers = sorted({t for i in indices for t in i.tickers()})
+    tickers = sorted({t for i in indices for t in i.tickers()} | {"GGAL"})
 
     precios, hora_datos = precios_byma(tickers)
     ahora = datetime.now(ART)
@@ -87,7 +118,7 @@ def main():
         serie = series_prev.get(idx.clave, [])
         if r["valor"] and (not serie or serie[-1][0] < ts_ms):
             serie.append([ts_ms, round(r["valor"], 2)])
-        vals = [v for _, v in serie] or [r["valor"]]
+        vals = [p[1] for p in serie] or [r["valor"]]
         r.update(serie=serie, maximo=max(vals), minimo=min(vals))
         for c in r["componentes"]:
             for k in ("ultimo", "var_pct", "peso_pct", "aporte_pts"):
@@ -96,12 +127,40 @@ def main():
             r[k] = round(r[k], 4)
         salida.append(r)
 
+    # ---- CCL de GGAL (local x 10 / ADR) y valores en dólares
+    ruta_ccl = os.path.join(DATA, "ccl_ggal_historico.csv")
+    filas_ccl = [f for f in leer_ccl(ruta_ccl) if f["fecha"] != hoy]
+    ccl_ant = float(filas_ccl[-1]["ccl"]) if filas_ccl else None
+    ggal = precios.get("GGAL")
+    adr, hora_adr = adr_ggal_yahoo(hora_datos, ahora)
+    ccl = None
+    if ggal and ggal.vigente and adr:
+        ccl = ggal.vigente * 10 / adr
+    elif previo.get("fecha") == hoy and previo.get("ccl"):
+        ccl = previo["ccl"]["valor"]          # si Yahoo falla, se mantiene el último del día
+        adr, hora_adr = previo["ccl"].get("adr"), previo["ccl"].get("hora_adr")
+    if ccl:
+        for r in salida:
+            r["valor_usd"] = round(r["valor"] / ccl, 4)
+            if ccl_ant:
+                r["base_usd"] = round(r["base"] / ccl_ant, 4)
+                r["var_pct_usd"] = round((r["valor_usd"] / r["base_usd"] - 1) * 100, 4)
+            if r["serie"] and len(r["serie"][-1]) == 2:
+                r["serie"][-1].append(round(ccl, 4))
+        filas_ccl.append({"fecha": hoy, "ggal": f"{ggal.vigente:.4f}", "adr": f"{adr:.4f}", "ccl": f"{ccl:.4f}"})
+        with open(ruta_ccl, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=["fecha", "ggal", "adr", "ccl"], lineterminator="\n")
+            w.writeheader()
+            w.writerows(filas_ccl)
+
     doc = {
         "fecha": hoy,
         "hora_datos": hora_datos,
         "actualizado": ahora.isoformat(timespec="seconds"),
         "fuente": "BYMA (datos públicos, ~20 min de demora). Carteras: MSCI y A3 Mercados. Cálculo propio.",
         "indices": salida,
+        "ccl": ({"valor": round(ccl, 4), "anterior": ccl_ant, "ggal": ggal.vigente if ggal else None,
+                 "adr": adr, "hora_adr": hora_adr} if ccl else None),
     }
     os.makedirs(os.path.join(DATA, "historico"), exist_ok=True)
     for ruta in (ruta_latest, os.path.join(DATA, "historico", f"{hoy}.json")):
@@ -131,7 +190,7 @@ def main():
             filas_h = [fh for fh in csv.DictReader(f) if fh["fecha"] != hoy]
         if filas_h and filas_h[-1]["fecha"] > hoy:
             continue
-        vals = [v for _, v in r["serie"]]
+        vals = [p[1] for p in r["serie"]]
         filas_h.append({"fecha": hoy, "apertura": f"{vals[0]:.2f}", "maximo": f"{max(vals):.2f}",
                         "minimo": f"{min(vals):.2f}", "cierre": f'{r["valor"]:.2f}', "serie": etiquetas.get(r["clave"], "")})
         with open(ruta_hist, "w", newline="", encoding="utf-8") as f:
