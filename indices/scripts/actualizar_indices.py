@@ -120,6 +120,21 @@ def main():
         w.writeheader()
         w.writerows(filas[k] for k in sorted(filas))
 
+    # histórico del Merval: agrega (o actualiza) el cierre calculado del día
+    ruta_hist = os.path.join(DATA, "merval_historico.csv")
+    merval = next((r for r in salida if r["clave"] == "merval"), None)
+    if merval and os.path.exists(ruta_hist):
+        with open(ruta_hist, encoding="utf-8") as f:
+            filas_h = list(csv.DictReader(f))
+        filas_h = [fh for fh in filas_h if fh["fecha"] != hoy]
+        if not filas_h or filas_h[-1]["fecha"] < hoy:
+            filas_h.append({"fecha": hoy, "valor": f'{merval["valor"]:.2f}',
+                            "serie": "MSCI Merval (cálculo propio)", "sp_merval_original": ""})
+            with open(ruta_hist, "w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=["fecha", "valor", "serie", "sp_merval_original"])
+                w.writeheader()
+                w.writerows(filas_h)
+
     for r in salida:
         print(f'{r["nombre"]:12} {r["valor"]:>14,.2f}  {r["var_pct"]:+.2f}%  (datos {hora_datos})')
 
