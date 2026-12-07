@@ -27,17 +27,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          RAMA="$GITHUB_REF_NAME"   # la rama del repo, se llame como se llame
           hora() { TZ=America/Argentina/Buenos_Aires date +%H:%M; }
           if [[ "$(hora)" < "14:20" ]]; then HASTA="14:30"; else HASTA="17:35"; fi
           echo "Actualizando hasta las $HASTA"
           while true; do
             # cada vuelta parte de lo último que hay en el repo (incluye archivos subidos a mano)
-            git fetch -q origin main && git reset -q --hard origin/main
+            git fetch -q origin "$RAMA" && git reset -q --hard "origin/$RAMA"
             python indices/scripts/actualizar_indices.py || echo "Falló esta vuelta, sigo"
             git add indices/data
             if ! git diff --cached --quiet; then
               git commit -q -m "Índices $(TZ=America/Argentina/Buenos_Aires date +'%Y-%m-%d %H:%M')"
-              git push -q origin HEAD:main || echo "No pude guardar esta vuelta, sigo"
+              git push -q origin "HEAD:$RAMA" || echo "No pude guardar esta vuelta, sigo"
             fi
             [[ "$(hora)" < "$HASTA" ]] || break
             sleep $(( 300 - $(date +%s) % 300 ))
