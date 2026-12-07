@@ -120,20 +120,24 @@ def main():
         w.writeheader()
         w.writerows(filas[k] for k in sorted(filas))
 
-    # histórico del Merval: agrega (o actualiza) el cierre calculado del día
-    ruta_hist = os.path.join(DATA, "merval_historico.csv")
-    merval = next((r for r in salida if r["clave"] == "merval"), None)
-    if merval and os.path.exists(ruta_hist):
-        with open(ruta_hist, encoding="utf-8") as f:
-            filas_h = list(csv.DictReader(f))
-        filas_h = [fh for fh in filas_h if fh["fecha"] != hoy]
-        if not filas_h or filas_h[-1]["fecha"] < hoy:
-            filas_h.append({"fecha": hoy, "valor": f'{merval["valor"]:.2f}',
-                            "serie": "MSCI Merval (cálculo propio)", "sp_merval_original": ""})
-            with open(ruta_hist, "w", newline="", encoding="utf-8") as f:
-                w = csv.DictWriter(f, fieldnames=["fecha", "valor", "serie", "sp_merval_original"])
-                w.writeheader()
-                w.writerows(filas_h)
+    # históricos diarios: agrega (o actualiza) la vela del día con los datos de cada 5 minutos
+    etiquetas = {"merval": "MSCI Merval (cálculo propio)", "rofex20": "Rofex 20 (cálculo propio)"}
+    campos = ["fecha", "apertura", "maximo", "minimo", "cierre", "serie"]
+    for r in salida:
+        ruta_hist = os.path.join(DATA, f'{r["clave"]}_historico.csv')
+        if not os.path.exists(ruta_hist) or not r["serie"]:
+            continue
+        with open(ruta_hist, encoding="utf-8", newline="") as f:
+            filas_h = [fh for fh in csv.DictReader(f) if fh["fecha"] != hoy]
+        if filas_h and filas_h[-1]["fecha"] > hoy:
+            continue
+        vals = [v for _, v in r["serie"]]
+        filas_h.append({"fecha": hoy, "apertura": f"{vals[0]:.2f}", "maximo": f"{max(vals):.2f}",
+                        "minimo": f"{min(vals):.2f}", "cierre": f'{r["valor"]:.2f}', "serie": etiquetas.get(r["clave"], "")})
+        with open(ruta_hist, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=campos, lineterminator="\n")
+            w.writeheader()
+            w.writerows({k: fh.get(k, "") for k in campos} for fh in filas_h)
 
     for r in salida:
         print(f'{r["nombre"]:12} {r["valor"]:>14,.2f}  {r["var_pct"]:+.2f}%  (datos {hora_datos})')
