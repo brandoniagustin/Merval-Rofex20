@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merval&amp;Rofex20 · MSCI Merval y Rofex 20</title>
+<meta name="description" content="MSCI Merval y Rofex 20 calculados a partir del precio de cada acción, con datos públicos de BYMA.">
+<style>
+  :root{
+    --bg:#0d1117; --panel:#151b23; --panel2:#1b222c; --line:#262f3b; --txt:#e6edf3; --mut:#8b97a6;
+    --up:#2fbf71; --down:#f0524f; --acc:#d6a84b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .num{font-variant-numeric:tabular-nums}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.2px}
+  h1 small{color:var(--mut);font-weight:400;margin-left:10px;font-size:13px}
+  .estado{display:flex;gap:18px;align-items:center;color:var(--mut);font-size:13px}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);font-weight:600;font-size:12px;letter-spacing:.4px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 rgba(47,191,113,.6);animation:pulso 1.8s infinite}
+  .pill.sim .dot{background:var(--acc);animation:none}
+  .pill.off .dot{background:var(--down);animation:none}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(47,191,113,.55)}70%{box-shadow:0 0 0 8px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+  #avisos{padding:0 28px}
+  .aviso{margin-top:14px;padding:9px 14px;border-radius:8px;background:rgba(214,168,75,.09);border:1px solid rgba(214,168,75,.35);color:#e9cf98;font-size:13px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:22px 28px 30px}
+  .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .cab{display:flex;justify-content:space-between;align-items:baseline}
+  .nombre{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:600}
+  .metodo{font-size:12px;color:var(--mut)}
+  .valor{display:inline-block;padding:0 8px;margin-left:-8px;font-size:44px;font-weight:650;letter-spacing:-.5px;margin:8px 0 2px;border-radius:6px;transition:background .8s}
+  .valor.flash-up{background:rgba(47,191,113,.16);transition:none}
+  .valor.flash-down{background:rgba(240,82,79,.16);transition:none}
+  .var{font-size:17px;font-weight:600}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--mut)}
+  .stats{display:flex;gap:26px;margin-top:12px;color:var(--mut);font-size:12.5px}
+  .stats b{color:var(--txt);font-weight:600;margin-left:6px}
+  svg.chart{display:block;width:100%;height:210px;margin-top:14px}
+  .chart text{fill:var(--mut);font-size:11px}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:11.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.8px;text-align:right;padding:0 8px 10px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:7px 8px;text-align:right;border-bottom:1px solid rgba(38,47,59,.6)}
+  tr:last-child td{border-bottom:0}
+  td.tk{font-weight:600}
+  .barra{display:inline-block;height:6px;border-radius:3px;vertical-align:middle;margin-left:8px}
+  .aporte{display:flex;justify-content:flex-end;align-items:center}
+  .aporte .track{width:70px;display:flex}
+  .tit-tabla{display:flex;justify-content:space-between;margin-bottom:12px}
+  .tit-tabla span{font-size:13px;font-weight:600}
+  .tit-tabla small{color:var(--mut);font-size:12px}
+  footer{color:var(--mut);font-size:12px;padding:0 28px 26px;line-height:1.6}
+  footer b{color:var(--txt);font-weight:600}
+  .nota{color:var(--mut);font-size:12px;margin-top:10px}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;padding:16px}
+    header{flex-direction:column;align-items:flex-start;gap:10px;padding:16px}
+    #avisos,footer{padding-left:16px;padding-right:16px}
+    .valor{font-size:36px}
+    td,th{padding-left:5px;padding-right:5px}
+    .aporte .track{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Merval&amp;Rofex20<small>calculados con el último precio de cada especie</small></h1>
+  <div class="estado">
+    <span id="pill" class="pill sim"><span class="dot"></span><span id="pilltxt">CARGANDO</span></span>
+    <span>Datos al <b id="tick" class="num">–</b></span>
+  </div>
+</header>
+<div id="avisos"></div>
+<main id="main"></main>
+<footer>
+  Variación contra el cierre del día anterior. <b>Aporte</b> = puntos de índice que explica cada especie.<br>
+  <b>Cálculo propio</b>, no es el valor oficial de los índices. Rofex 20: cantidades teóricas de la cartera vigente de A3 Mercados.
+  MSCI Merval: ponderaciones de MSCI convertidas en cantidades y calibradas con el cierre oficial.
+  Precios públicos de BYMA con ~20 minutos de demora; se actualiza cada 5 minutos durante la rueda.<br>
+  Elaborado por <b>@brandoniagustin</b> en base a información pública de BYMA, A3 Mercados y MSCI. No constituye recomendación de inversión.
+</footer>
+
+<script>
+const fmt = (n, d=2) => n == null || isNaN(n) ? "–" : n.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg = n => (n > 0 ? "+" : "") ;
+const cls = n => n > 0.00001 ? "up" : n < -0.00001 ? "down" : "flat";
+const ultimos = {};
+
+function columna(r){
+  const id = r.clave;
+  let col = document.getElementById("col-"+id);
+  if(!col){
+    col = document.createElement("div"); col.className="col"; col.id="col-"+id;
+    col.innerHTML = `
+      <div class="card">
+        <div class="cab"><span class="nombre">${r.nombre}</span><span class="metodo" id="met-${id}"></span></div>
+        <div class="valor num" id="val-${id}">–</div>
+        <div class="var num" id="var-${id}"></div>
+        <div class="stats num" id="st-${id}"></div>
+        <svg class="chart" id="ch-${id}" viewBox="0 0 640 210" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <div class="tit-tabla"><span>Componentes</span><small id="n-${id}"></small></div>
+        <table><thead><tr><th>Especie</th><th>Último</th><th>Var %</th><th>Peso</th><th>Aporte (pts)</th></tr></thead>
+        <tbody id="tb-${id}"></tbody></table>
+        <div class="nota" id="nota-${id}"></div>
+      </div>`;
+    document.getElementById("main").appendChild(col);
+  }
+  return id;
+}
+
+function grafico(id, r){
+  const svg = document.getElementById("ch-"+id), W=640, H=210, pl=0, pr=62, pt=10, pb=22;
+  const s = r.serie; if(!s.length){svg.innerHTML="";return;}
+  const d0 = new Date(s[s.length-1][0]); const ini = new Date(d0); ini.setHours(11,0,0,0);
+  const fin = new Date(d0); fin.setHours(17,0,0,0);
+  const x0 = Math.min(ini.getTime(), s[0][0]), x1 = Math.max(fin.getTime(), s[s.length-1][0]);
+  let lo = Math.min(r.minimo, r.base), hi = Math.max(r.maximo, r.base);
+  const pad = (hi-lo)*0.12 || hi*0.002; lo-=pad; hi+=pad;
+  const X = t => pl + (t-x0)/(x1-x0)*(W-pl-pr), Y = v => pt + (hi-v)/(hi-lo)*(H-pt-pb);
+  const color = r.var_pts >= 0 ? "var(--up)" : "var(--down)";
+  const pts = s.map(([t,v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const area = `${X(s[0][0]).toFixed(1)},${H-pb} ${pts} ${X(s[s.length-1][0]).toFixed(1)},${H-pb}`;
+  let g = "";
+  for(let i=0;i<=3;i++){ const v = lo + (hi-lo)*(i+0.5)/4, y=Y(v);
+    g += `<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#262f3b" stroke-width="1"/>
+          <text x="${W-pr+8}" y="${y+4}">${fmt(v,0)}</text>`; }
+  for(let h=11;h<=17;h++){ const t=new Date(d0); t.setHours(h,0,0,0); const x=X(t.getTime());
+    g += `<text x="${x}" y="${H-5}" text-anchor="${h==11?'start':h==17?'end':'middle'}">${h}:00</text>`; }
+  const yb = Y(r.base);
+  const [lt,lv] = s[s.length-1];
+  svg.innerHTML = `<defs><linearGradient id="gr-${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    ${g}
+    <line x1="0" x2="${W-pr}" y1="${yb}" y2="${yb}" stroke="#8b97a6" stroke-dasharray="4 4" stroke-width="1"/>
+    <polygon points="${area}" fill="url(#gr-${id})"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${X(lt)}" cy="${Y(lv)}" r="3.5" fill="${color}"/>`;
+}
+
+function render(d){
+  const pill = document.getElementById("pill"), pt = document.getElementById("pilltxt");
+  const hoy = new Date().toLocaleDateString("sv-SE",{timeZone:"America/Argentina/Buenos_Aires"});
+  const [y,m,dd] = d.fecha.split("-");
+  const esHoy = d.fecha === hoy;
+  pill.className = "pill sim";
+  pt.textContent = esHoy ? "DEMORA ~20 MIN · BYMA" : "CIERRE " + `${dd}/${m}/${y}`;
+  document.getElementById("tick").textContent = `${dd}/${m} ${d.hora_datos}`;
+
+  const avisos = [];
+  for(const r of d.indices){
+    const id = columna(r);
+    const v = document.getElementById("val-"+id);
+    if(ultimos[id] != null && r.valor !== ultimos[id]){
+      v.classList.remove("flash-up","flash-down"); void v.offsetWidth;
+      v.classList.add(r.valor > ultimos[id] ? "flash-up" : "flash-down");
+      setTimeout(()=>v.classList.remove("flash-up","flash-down"), 60);
+    }
+    ultimos[id] = r.valor;
+    v.textContent = fmt(r.valor);
+    const ve = document.getElementById("var-"+id);
+    ve.className = "var num " + cls(r.var_pts);
+    ve.textContent = `${sg(r.var_pts)}${fmt(r.var_pts)} pts   ${sg(r.var_pct)}${fmt(r.var_pct)}%`;
+    document.getElementById("met-"+id).textContent = r.metodo_txt;
+    document.getElementById("st-"+id).innerHTML =
+      `<span>Cierre ant.<b>${fmt(r.base)}</b></span><span>Máx<b>${fmt(r.maximo)}</b></span><span>Mín<b>${fmt(r.minimo)}</b></span>`;
+    grafico(id, r);
+
+    const maxAp = Math.max(...r.componentes.map(c=>Math.abs(c.aporte_pts)), 1e-9);
+    document.getElementById("tb-"+id).innerHTML = r.componentes.map(c => `
+      <tr><td class="tk">${c.ticker}</td><td class="num">${fmt(c.ultimo)}</td>
+      <td class="num ${cls(c.var_pct)}">${sg(c.var_pct)}${fmt(c.var_pct)}%</td>
+      <td class="num">${fmt(c.peso_pct)}%</td>
+      <td class="num"><div class="aporte"><span class="${cls(c.aporte_pts)}">${sg(c.aporte_pts)}${fmt(c.aporte_pts)}</span>
+        <span class="track" style="justify-content:${c.aporte_pts>=0?'flex-start':'flex-end'}"><span class="barra" style="width:${(Math.abs(c.aporte_pts)/maxAp*62).toFixed(0)}px;background:${c.aporte_pts>=0?'var(--up)':'var(--down)'}"></span></span></div></td></tr>`).join("");
+    document.getElementById("n-"+id).textContent = `${r.componentes.length} especies · ordenadas por aporte`;
+
+    document.getElementById("nota-"+id).textContent = (r.avisos||[]).join(" ");
+    if(r.sin_precio.length) avisos.push(`<b>${r.nombre}:</b> sin precio para ${r.sin_precio.join(", ")}.`);
+  }
+  document.getElementById("avisos").innerHTML = avisos.map(a=>`<div class="aviso">${a}</div>`).join("");
+}
+
+async function ciclo(){
+  try{ const r = await fetch("data/latest.json?t="+Date.now(),{cache:"no-store"}); render(await r.json()); }
+  catch(e){ const p=document.getElementById("pill"); p.className="pill off"; document.getElementById("pilltxt").textContent="SIN DATOS"; }
+}
+ciclo(); setInterval(ciclo, 60000);
+</script>
+</body>
+</html>
