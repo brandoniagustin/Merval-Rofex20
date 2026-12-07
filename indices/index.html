@@ -56,6 +56,10 @@
   .ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .ctrl button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);font:600 12px system-ui;padding:5px 10px;border-radius:7px;cursor:pointer}
   .ctrl button.on{color:var(--txt);border-color:#3a4656;background:#222b36}
+  .usd{font-size:13.5px;color:var(--mut);margin-top:6px}
+  .usd b{color:var(--txt);font-weight:600}
+  .chtop{display:flex;justify-content:flex-end;margin-top:10px;margin-bottom:-6px}
+  .ctrl.mini button{padding:3px 9px;font-size:11px}
   .ctrl .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
   .hstats{display:flex;gap:26px;margin:12px 0 4px;color:var(--mut);font-size:12.5px;flex-wrap:wrap}
   .hstats b{color:var(--txt);font-weight:600;margin-left:6px}
@@ -95,6 +99,8 @@
   <div class="cab">
     <span class="nombre" id="htit">Histórico</span>
     <div class="ctrl" id="hctrl">
+      <button data-mo="ARS" class="on">$</button><button data-mo="USD">US$</button>
+      <span class="sep"></span>
       <button data-i="merval" class="on">MSCI Merval</button><button data-i="rofex20">Rofex 20</button>
       <span class="sep"></span>
       <button data-t="linea" class="on">Línea</button><button data-t="velas">Velas</button>
@@ -117,6 +123,7 @@
   Precios públicos de BYMA con ~20 minutos de demora; se actualiza cada 5 minutos durante la rueda.<br>
   Histórico Merval: S&amp;P Merval hasta el 16/10/2026 multiplicado por 100.000 / 2.848.945,25 para empalmarlo con el MSCI Merval; datos diarios de Rava Bursátil desde 2013.
   Histórico Rofex 20: serie oficial de A3 Mercados desde 12/2020. Desde el 07/12/2026, ambos con valores de cálculo propio.
+  Dólares: CCL de GGAL = precio local × 10 / ADR en NASDAQ (histórico diario de Yahoo Finance; en el día, ADR al mismo minuto que el último precio local).
   Velas: apertura, máximo y mínimo reales desde 2021 (Merval) y desde 12/2026 (Rofex 20); antes, armadas con cierres diarios.<br>
   Elaborado por <b>@brandoniagustin</b> en base a información pública de BYMA, A3 Mercados y MSCI. No constituye recomendación de inversión.
 </footer>
@@ -126,6 +133,15 @@ const fmt = (n, d=2) => n == null || isNaN(n) ? "–" : n.toLocaleString("es-AR"
 const sg = n => (n > 0 ? "+" : "") ;
 const cls = n => n > 0.00001 ? "up" : n < -0.00001 ? "down" : "flat";
 const ultimos = {};
+let ULT = null; const CH = {};
+const usdDia = r => {
+  if (!r.valor_usd) return null;
+  const serie = (r.serie||[]).filter(p=>p[2]).map(p=>[p[0], p[1]/p[2]]);
+  const vals = serie.map(p=>p[1]);
+  const base = r.base_usd || r.valor_usd;
+  return {...r, valor:r.valor_usd, base, var_pts:r.valor_usd-base, var_pct:(r.valor_usd/base-1)*100,
+          serie, maximo: vals.length?Math.max(...vals):r.valor_usd, minimo: vals.length?Math.min(...vals):r.valor_usd};
+};
 
 function columna(r){
   const id = r.clave;
@@ -137,7 +153,9 @@ function columna(r){
         <div class="cab"><span class="nombre">${r.nombre}</span><span class="metodo" id="met-${id}"></span></div>
         <div class="valor num" id="val-${id}">–</div>
         <div class="var num" id="var-${id}"></div>
+        <div class="usd num" id="usd-${id}"></div>
         <div class="stats num" id="st-${id}"></div>
+        <div class="chtop"><span class="ctrl mini" data-id="${id}"><button data-m="ARS" class="on">$</button><button data-m="USD">US$</button></span></div>
         <svg class="chart" id="ch-${id}" viewBox="0 0 640 210" preserveAspectRatio="none"></svg>
       </div>
       <div class="card">
@@ -166,7 +184,7 @@ function grafico(id, r){
   let g = "";
   for(let i=0;i<=3;i++){ const v = lo + (hi-lo)*(i+0.5)/4, y=Y(v);
     g += `<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#262f3b" stroke-width="1"/>
-          <text x="${W-pr+8}" y="${y+4}">${fmt(v,0)}</text>`; }
+          <text x="${W-pr+8}" y="${y+4}">${fmt(v, v<1000?2:0)}</text>`; }
   for(let h=11;h<=17;h++){ const t=new Date(d0); t.setHours(h,0,0,0); const x=X(t.getTime());
     g += `<text x="${x}" y="${H-5}" text-anchor="${h==11?'start':h==17?'end':'middle'}">${h}:00</text>`; }
   const yb = Y(r.base);
@@ -190,6 +208,8 @@ function render(d){
   document.getElementById("tick").textContent = `${dd}/${m} ${d.hora_datos}`;
 
   const avisos = [];
+  ULT = d;
+  const c = d.ccl;
   for(const r of d.indices){
     const id = columna(r);
     const v = document.getElementById("val-"+id);
@@ -200,13 +220,16 @@ function render(d){
     }
     ultimos[id] = r.valor;
     v.textContent = fmt(r.valor);
+    document.getElementById("usd-"+id).innerHTML = (r.valor_usd && c)
+      ? `US$ <b>${fmt(r.valor_usd)}</b>` + (r.var_pct_usd!=null ? ` <span class="${cls(r.var_pct_usd)}">${sg(r.var_pct_usd)}${fmt(r.var_pct_usd)}%</span>` : "") + ` &nbsp;·&nbsp; CCL GGAL <b>$ ${fmt(c.valor)}</b>`
+      : "";
     const ve = document.getElementById("var-"+id);
     ve.className = "var num " + cls(r.var_pts);
     ve.textContent = `${sg(r.var_pts)}${fmt(r.var_pts)} pts   ${sg(r.var_pct)}${fmt(r.var_pct)}%`;
     document.getElementById("met-"+id).textContent = r.metodo_txt;
     document.getElementById("st-"+id).innerHTML =
       `<span>Cierre ant.<b>${fmt(r.base)}</b></span><span>Máx<b>${fmt(r.maximo)}</b></span><span>Mín<b>${fmt(r.minimo)}</b></span>`;
-    grafico(id, r);
+    grafico(id, CH[id]==="USD" ? (usdDia(r) || r) : r);
 
     const maxAp = Math.max(...r.componentes.map(c=>Math.abs(c.aporte_pts)), 1e-9);
     document.getElementById("tb-"+id).innerHTML = r.componentes.map(c => `
@@ -223,17 +246,27 @@ function render(d){
   document.getElementById("avisos").innerHTML = avisos.map(a=>`<div class="aviso">${a}</div>`).join("");
 }
 
+document.getElementById("main").addEventListener("click", e=>{
+  const b=e.target.closest(".ctrl.mini button"); if(!b) return;
+  const g=b.parentElement; CH[g.dataset.id]=b.dataset.m;
+  g.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  if(ULT) render(ULT);
+});
 async function ciclo(){
   try{ const r = await fetch("data/latest.json?t="+Date.now(),{cache:"no-store"}); render(await r.json()); }
   catch(e){ const p=document.getElementById("pill"); p.className="pill off"; document.getElementById("pilltxt").textContent="SIN DATOS"; }
 }
 ciclo(); setInterval(ciclo, 60000);
 // ---------------- histórico ----------------
-const H = {series:{}, ind:"merval", tipo:"linea", per:"A", rango:"TODO", log:true};
+const H = {series:{}, ccl:[], mon:"ARS", ind:"merval", tipo:"linea", per:"A", rango:"TODO", log:true};
 const NOM = {merval:"MSCI Merval", rofex20:"Rofex 20"};
 const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const fF = s => { const [y,m,d] = s.split("-"); return `${d}/${m}/${y}`; };
 async function cargarHist(){
+  try{
+    const txt = await fetch(`data/ccl_ggal_historico.csv?t=${Date.now()}`,{cache:"no-store"}).then(r=>r.text());
+    H.ccl = txt.trim().split(/\r?\n/).slice(1).map(l=>{ const p=l.split(","); return [p[0], +p[3]]; }).filter(p=>p[1]>0);
+  }catch(e){}
   for (const k of ["merval","rofex20"]) {
     try{
       const txt = await fetch(`data/${k}_historico.csv?t=${Date.now()}`,{cache:"no-store"}).then(r=>r.text());
@@ -268,8 +301,19 @@ function filtrar(d){
      "3A":()=>ini.setFullYear(ini.getFullYear()-3), "5A":()=>ini.setFullYear(ini.getFullYear()-5) })[H.rango]();
   return d.filter(p=>p.t>=ini.getTime());
 }
+function aUSD(serie){
+  const c=H.ccl; if(!c.length) return [];
+  const out=[]; let j=0, ult=null;
+  for(const p of serie){
+    while(j<c.length && c[j][0]<=p.f){ ult=c[j][1]; j++; }
+    if(!ult) continue;
+    out.push({...p, o:p.o/ult, h:p.h/ult, l:p.l/ult, c:p.c/ult});
+  }
+  return out;
+}
 function dibujarHist(){
-  const base = filtrar(H.series[H.ind]); if(base.length<2) return;
+  const serieBase = H.mon==="USD" ? aUSD(H.series[H.ind]||[]) : H.series[H.ind];
+  const base = filtrar(serieBase); if(base.length<2) return;
   const per = H.per==="A" ? periodoAuto() : H.per;
   const velas = H.tipo==="velas";
   const d = velas ? agrupar(base, per) : base;
@@ -289,7 +333,8 @@ function dibujarHist(){
   const redondos = () => { const raw=(vmax-vmin)/5, p=10**Math.floor(Math.log10(raw)), n=raw/p, st=(n<1.5?1:n<3?2:n<7?5:10)*p; for(let v=Math.ceil(vmin/st)*st; v<=vmax; v+=st) ticks.push(v); };
   if(H.log && Math.log10(vmax/vmin) > 1.2){ const e0=Math.floor(Math.log10(vmin)), e1=Math.ceil(Math.log10(vmax)), mult=(e1-e0)>3?[1]:[1,2,5];
     for(let e=e0;e<=e1;e++) for(const m of mult){ const v=m*10**e; if(v>=vmin&&v<=vmax) ticks.push(v); } } else redondos();
-  for(const v of ticks){ const y=Y(v); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#262f3b"/><text x="${W-pr+8}" y="${y+4}">${fmt(v,0)}</text>`; }
+  const decs = vmax<10?2:vmax<1000?1:0;
+  for(const v of ticks){ const y=Y(v); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#262f3b"/><text x="${W-pr+8}" y="${y+4}">${fmt(v,decs)}</text>`; }
   // eje X
   const span=(t1-t0)/864e5, f0=new Date(t0), f1=new Date(t1);
   if(span>540){ const paso=span>3000?2:1; for(let y=f0.getFullYear()+1;y<=f1.getFullYear();y+=paso){ const t=Date.parse(`${y}-01-01T12:00:00-03:00`); const x=XT(t); g+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${Hh-pb}" stroke="#1d2530"/><text x="${x}" y="${Hh-6}" text-anchor="middle">${y}</text>`; } }
@@ -311,13 +356,14 @@ function dibujarHist(){
   svg.innerHTML = g + cuerpo + `<line id="hx" y1="${pt}" y2="${Hh-pb}" stroke="#8b97a6" opacity="0"/><circle id="hdot" r="4" fill="#e6edf3" opacity="0"/>`;
   // títulos, stats y leyenda
   const PER={D:"diarias",S:"semanales",M:"mensuales"}[per];
-  document.getElementById("htit").textContent = `Histórico ${NOM[H.ind]}` + (velas?` · velas ${PER}`:"");
+  document.getElementById("htit").textContent = `Histórico ${NOM[H.ind]}` + (H.mon==="USD"?" en dólares (CCL GGAL)":"") + (velas?` · velas ${PER}`:"");
   const a=base[0], b=base[base.length-1], mx=base.reduce((m,p)=>p.c>m.c?p:m), mn=base.reduce((m,p)=>p.c<m.c?p:m), vr=(b.c/a.c-1)*100;
   document.getElementById("hstats").innerHTML=`<span>Último<b>${fmt(b.c)}</b> (${fF(b.f)})</span><span>Variación del período<b class="${cls(vr)}">${sg(vr)}${fmt(vr)}%</b></span><span>Máx<b>${fmt(mx.c)}</b> (${fF(mx.f)})</span><span>Mín<b>${fmt(mn.c)}</b> (${fF(mn.f)})</span>`;
   let ley="";
-  if(velas) ley=`<span><i style="background:#2fbf71"></i>Sube</span><span><i style="background:#f0524f"></i>Baja</span><span>Antes de ${H.ind==="merval"?"2021":"12/2026"}, velas armadas solo con cierres diarios (sin mechas)</span>`;
-  else if(H.ind==="merval") ley=`<span><i style="background:#5b8def"></i>S&amp;P Merval reescalado (cierre 16/10/2026 = 100.000)</span><span><i style="background:#d6a84b"></i>MSCI Merval (desde 19/10/2026)</span>`;
-  else ley=`<span><i style="background:#5b8def"></i>Rofex 20 (serie oficial de A3 Mercados; base ajustada en 10/2023)</span>`;
+  if(H.mon==="USD") ley+=`<span>En dólares: cada valor dividido por el CCL de GGAL del mismo día (GGAL local × 10 / ADR)</span>`;
+  if(velas) ley+=`<span><i style="background:#2fbf71"></i>Sube</span><span><i style="background:#f0524f"></i>Baja</span><span>Antes de ${H.ind==="merval"?"2021":"12/2026"}, velas armadas solo con cierres diarios (sin mechas)</span>`;
+  else if(H.ind==="merval") ley+=`<span><i style="background:#5b8def"></i>S&amp;P Merval reescalado (cierre 16/10/2026 = 100.000)</span><span><i style="background:#d6a84b"></i>MSCI Merval (desde 19/10/2026)</span>`;
+  else ley+=`<span><i style="background:#5b8def"></i>Rofex 20 (serie oficial de A3 Mercados; base ajustada en 10/2023)</span>`;
   document.getElementById("hley").innerHTML=ley;
   // tooltip
   const tip=document.getElementById("htip"), hx=svg.querySelector("#hx"), dot=svg.querySelector("#hdot");
@@ -345,6 +391,7 @@ document.getElementById("hctrl").addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   const grupo = (attr) => document.querySelectorAll(`#hctrl button[${attr}]`).forEach(x=>x.classList.toggle("on",x===b));
   if(b.id==="hlog"){ H.log=!H.log; b.classList.toggle("on",H.log); }
+  else if(b.dataset.mo){ H.mon=b.dataset.mo; grupo("data-mo"); }
   else if(b.dataset.i){ H.ind=b.dataset.i; grupo("data-i"); }
   else if(b.dataset.t){ H.tipo=b.dataset.t; grupo("data-t"); }
   else if(b.dataset.p){ H.per=b.dataset.p; grupo("data-p"); }
