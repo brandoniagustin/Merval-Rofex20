@@ -17,6 +17,8 @@ import requests
 
 ART = timezone(timedelta(hours=-3))
 BYMA = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/"
+# BYMA no permite enlazar los PDF desde otros sitios: se enlaza a su listado oficial de hechos relevantes
+LISTADO_HR = "https://open.bymadata.com.ar/#/issuers-negociable-securities-information"
 UA = {"User-Agent": "Mozilla/5.0"}
 CADA_MIN = 30
 DIAS = 7
@@ -48,7 +50,7 @@ def hechos_relevantes(tickers):
         f = datetime.strptime(x["fecha"][:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ART)
         out.append({
             "ticker": x["especie"], "fecha": f.isoformat(), "titulo": (x.get("referencia") or "").strip(),
-            "fuente": "BYMA · Hecho relevante", "url": f'{BYMA}sba/download/{x["descarga"]}' if x.get("descarga") else None,
+            "fuente": "BYMA · Hecho relevante", "url": LISTADO_HR,
         })
     return out
 
