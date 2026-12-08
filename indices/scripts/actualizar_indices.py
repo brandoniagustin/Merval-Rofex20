@@ -99,12 +99,18 @@ def leer_json(ruta, defecto):
 
 
 def actualizar_noticias():
-    # cinta internacional y noticias: si fallan no afectan a los índices
+    # cinta de índices, materias primas y noticias: si fallan no afectan a los índices
     try:
         import internacional
         internacional.actualizar(DATA)
+        internacional.actualizar_adrs(DATA)
     except Exception as e:
         print(f"Internacional: {e}")
+    try:
+        import materias
+        materias.actualizar(DATA)
+    except Exception as e:
+        print(f"Materias primas: {e}")
     try:
         import noticias  # como máximo cada 30 minutos
         noticias.actualizar(DATA)

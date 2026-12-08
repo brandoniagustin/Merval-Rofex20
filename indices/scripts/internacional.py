@@ -22,7 +22,6 @@ ACTIVOS = [
     ("^VIX", "VIX", ""),
     ("EWZ", "EWZ", "US$"),
     ("^BVSP", "Bovespa", ""),
-    ("CL=F", "Petróleo WTI", "US$"),
 ]
 
 
@@ -62,4 +61,29 @@ def actualizar(data_dir):
         json.dump({"actualizado": datetime.now(ART).isoformat(timespec="seconds"), "items": items},
                   f, ensure_ascii=False, separators=(",", ":"))
     print(f"Internacional: {len(items)} cotizaciones")
+    return True
+
+
+# ADRs argentinos en Nueva York (US$) y algunas empresas argentinas que cotizan allá
+ADRS = ["GGAL", "YPF", "PAM", "BMA", "BBAR", "SUPV", "CEPU", "TEO", "TGS", "EDN", "LOMA", "CRESY", "IRS",
+        "VIST", "MELI", "GLOB", "CAAP"]
+
+
+def actualizar_adrs(data_dir):
+    items = []
+    for simbolo in ADRS:
+        try:
+            precio, var, hora = cotizacion(simbolo)
+            if precio:
+                items.append({"simbolo": simbolo, "precio": round(precio, 2),
+                              "var_pct": round(var, 2) if var is not None else None, "hora": hora})
+        except Exception as e:
+            print(f"ADR ({simbolo}) falló: {e}")
+        time.sleep(0.3)
+    if not items:
+        return False
+    with open(os.path.join(data_dir, "adrs.json"), "w", encoding="utf-8") as f:
+        json.dump({"actualizado": datetime.now(ART).isoformat(timespec="seconds"), "items": items},
+                  f, ensure_ascii=False, separators=(",", ":"))
+    print(f"ADRs: {len(items)} cotizaciones")
     return True
