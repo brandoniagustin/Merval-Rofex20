@@ -99,9 +99,14 @@ def leer_json(ruta, defecto):
 
 
 def actualizar_noticias():
-    # noticias (como máximo cada 30 minutos; si falla no afecta a los índices)
+    # cinta internacional y noticias: si fallan no afectan a los índices
     try:
-        import noticias
+        import internacional
+        internacional.actualizar(DATA)
+    except Exception as e:
+        print(f"Internacional: {e}")
+    try:
+        import noticias  # como máximo cada 30 minutos
         noticias.actualizar(DATA)
     except Exception as e:
         print(f"Noticias: {e}")
@@ -118,7 +123,7 @@ def main():
     hoy = ahora.strftime("%Y-%m-%d")
     if not hora_datos:
         print("Sin operaciones del día todavía (o feriado): no se actualizan los índices.")
-        actualizar_noticias()  # los hechos relevantes y sus PDF se siguen bajando igual
+        actualizar_noticias()  # la cinta internacional, los hechos relevantes y sus PDF se siguen actualizando
         return
 
     ruta_latest = os.path.join(DATA, "latest.json")
