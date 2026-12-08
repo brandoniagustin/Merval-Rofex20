@@ -135,6 +135,10 @@
   .ntit{font-size:14px;line-height:1.35}
   .ntit .rec{font-size:10px;font-weight:700;color:#0b1220;background:var(--acc);border-radius:3px;padding:0 5px;margin-right:6px;vertical-align:1px}
   .nfil button.rec{border-color:#d6a84b88;color:var(--acc)}
+  .nfil button.div{border-color:#2fbf7188;color:#5fd395}
+  .nfil button.bal{border-color:#5b8def88;color:#8fb0f5}
+  .nfil button.div.on{background:#2fbf71;color:#0b1220} .nfil button.bal.on{background:#5b8def;color:#0b1220}
+  .ntit .rec.div{background:#2fbf71} .ntit .rec.bal{background:#5b8def}
   .nfil button.rec.on{background:var(--acc);color:#0b1220}
   .ntit .pdf{font-size:10px;font-weight:700;color:var(--acc);border:1px solid #d6a84b55;border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:1px}
   .nmeta{font-size:12px;color:var(--mut);white-space:nowrap;text-align:right}
@@ -806,7 +810,14 @@ document.getElementById("hctrl").addEventListener("click", e=>{
 cargarHist(); setInterval(cargarHist, 300000);
 
 // ---------------- noticias ----------------
-const N = {datos:null, tipo:"hechos", sel:new Set(), rec:false};
+const N = {datos:null, tipo:"hechos", sel:new Set(), rec:false, cat:new Set()};
+// etiquetas de los hechos relevantes (según el título que publica BYMA)
+const ETIQ = {
+  RECOMPRA: {txt:"RECOMPRA", chip:"Recompras", cls:"", test:n=>!!n.recompra},
+  DIVIDENDOS: {txt:"DIVIDENDOS", chip:"Dividendos", cls:"div", test:n=>/dividend/i.test(n.titulo)},
+  BALANCE: {txt:"BALANCE", chip:"Balances", cls:"bal", test:n=>!/balances mensuales/i.test(n.titulo) && /estados? (contables|financieros)|\bbalance|reseña informativa|resultados? (trimestral|del (primer|segundo|tercer|cuarto)|correspondientes|al \d|del ejercicio|del per[ií]odo)|informa(ción)? (de )?resultados|memoria anual/i.test(n.titulo)},
+};
+const etiquetas = n => N.tipo==="hechos" ? Object.keys(ETIQ).filter(k=>ETIQ[k].test(n)) : [];
 const N_VISIBLES = 10;
 const esc = t => String(t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function hace(iso){
@@ -821,14 +832,14 @@ function pintarNoticias(){
   const lista=document.getElementById("nlista"), fil=document.getElementById("nfil"), wrap=document.getElementById("nlwrap");
   const todas = (N.datos && N.datos[N.tipo]) || [];
   const tks = [...new Set(todas.map(n=>n.ticker))].sort();
-  const hayRec = N.tipo==="hechos" && todas.some(n=>n.recompra);
+  const hay = Object.keys(ETIQ).filter(k=>todas.some(n=>etiquetas(n).includes(k)));
   for (const t of [...N.sel]) if(!tks.includes(t)) N.sel.delete(t);
-  if(!hayRec) N.rec=false;
-  const todasOn = !N.sel.size && !N.rec;
+  for (const k of [...N.cat]) if(!hay.includes(k)) N.cat.delete(k);
+  const todasOn = !N.sel.size && !N.cat.size;
   fil.innerHTML = `<button data-tk="TODAS" class="${todasOn?'on':''}">Todas</button>`
-    + (hayRec ? `<button data-tk="RECOMPRAS" class="rec${N.rec?' on':''}">Recompras</button>` : "")
+    + hay.map(k=>`<button data-cat="${k}" class="rec ${ETIQ[k].cls}${N.cat.has(k)?' on':''}">${ETIQ[k].chip}</button>`).join("")
     + tks.map(t=>`<button data-tk="${t}" class="${N.sel.has(t)?'on':''}">${t}</button>`).join("");
-  const vis = todas.filter(n=>(!N.sel.size || N.sel.has(n.ticker)) && (!N.rec || n.recompra));
+  const vis = todas.filter(n=>(!N.sel.size || N.sel.has(n.ticker)) && (!N.cat.size || etiquetas(n).some(k=>N.cat.has(k))));
   const scroll = lista.scrollTop;
   lista.innerHTML = vis.length ? vis.map(n=>{
     let pdf = "", tip = "";
@@ -840,9 +851,9 @@ function pintarNoticias(){
     }
     const meta = N.tipo==="hechos" ? hace(n.fecha) : `${esc(n.fuente)} · ${hace(n.fecha)}`;
     return n.url
-      ? `<a class="nitem" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"${tip}><span class="ntk">${n.ticker}</span><span class="ntit">${n.recompra&&N.tipo==="hechos"?'<span class="rec">RECOMPRA</span>':''}${esc(n.titulo)}${pdf}</span><span class="nmeta">${meta}</span></a>`
+      ? `<a class="nitem" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"${tip}><span class="ntk">${n.ticker}</span><span class="ntit">${etiquetas(n).map(k=>`<span class="rec ${ETIQ[k].cls}">${ETIQ[k].txt}</span>`).join("")}${esc(n.titulo)}${pdf}</span><span class="nmeta">${meta}</span></a>`
       : `<div class="nitem"><span class="ntk">${n.ticker}</span><span class="ntit">${esc(n.titulo)}</span><span class="nmeta">${meta}</span></div>`;
-  }).join("") : `<div class="nvacio">Sin ${N.tipo==="hechos"?"hechos relevantes":"titulares"} en los últimos ${N.tipo==="hechos"?30:7} días${N.rec?" de recompras":""}${N.sel.size?" para "+[...N.sel].join(", "):""}.</div>`;
+  }).join("") : `<div class="nvacio">Sin ${N.tipo==="hechos"?"hechos relevantes":"titulares"} en los últimos ${N.tipo==="hechos"?30:7} días${N.cat.size?" de "+[...N.cat].map(k=>ETIQ[k].chip.toLowerCase()).join(" o "):""}${N.sel.size?" para "+[...N.sel].join(", "):""}.</div>`;
   // se ven las primeras 10; el resto, desplazando con la ruedita dentro del panel
   const items = lista.querySelectorAll(".nitem");
   lista.style.maxHeight = items.length > N_VISIBLES ? (items[N_VISIBLES].offsetTop - items[0].offsetTop) + "px" : "";
@@ -860,8 +871,8 @@ document.getElementById("nctrl").addEventListener("click", e=>{ const b=e.target
   N.tipo=b.dataset.n; document.getElementById("nlista").scrollTop=0; document.querySelectorAll("#nctrl button").forEach(x=>x.classList.toggle("on",x===b)); pintarNoticias(); });
 document.getElementById("nfil").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return;
   const t=b.dataset.tk;
-  if(t==="TODAS"){ N.sel.clear(); N.rec=false; }
-  else if(t==="RECOMPRAS") N.rec=!N.rec;
+  if(b.dataset.cat){ const k=b.dataset.cat; N.cat.has(k) ? N.cat.delete(k) : N.cat.add(k); }
+  else if(t==="TODAS"){ N.sel.clear(); N.cat.clear(); }
   else N.sel.has(t) ? N.sel.delete(t) : N.sel.add(t);   // se pueden elegir varias empresas
   document.getElementById("nlista").scrollTop=0; pintarNoticias(); });
 cargarNoticias(); setInterval(cargarNoticias, 300000);
