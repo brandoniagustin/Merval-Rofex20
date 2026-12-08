@@ -1,5 +1,5 @@
 """
-Cinta internacional: último precio y variación diaria de algunas referencias globales,
+Cinta de índices: último precio y variación diaria de algunas referencias globales,
 tomados de Yahoo Finance (pueden tener ~15 minutos de demora según el mercado).
 Se guarda en indices/data/internacional.json en cada vuelta del bot.
 """
@@ -23,7 +23,6 @@ ACTIVOS = [
     ("EWZ", "EWZ", "US$"),
     ("^BVSP", "Bovespa", ""),
     ("CL=F", "Petróleo WTI", "US$"),
-    ("BTC-USD", "Bitcoin", "US$"),
 ]
 
 
