@@ -123,7 +123,11 @@
   .noticias{margin:0 28px 24px}
   .nfil{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 6px}
   .nfil button{padding:3px 8px;font-size:11px}
-  .nlista{display:flex;flex-direction:column}
+  .nlista{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a4656 transparent}
+  .nlista::-webkit-scrollbar{width:8px} .nlista::-webkit-scrollbar-thumb{background:#3a4656;border-radius:4px}
+  .nlwrap{position:relative}
+  .nlwrap.mas::after{content:"";position:absolute;left:0;right:8px;bottom:0;height:34px;pointer-events:none;background:linear-gradient(transparent,var(--panel))}
+  .ncuenta{font-size:11.5px;color:var(--mut);margin-top:8px}
   .nitem{display:grid;grid-template-columns:62px 1fr auto;gap:14px;align-items:baseline;padding:10px 4px;border-bottom:1px solid rgba(38,47,59,.6);color:var(--txt);text-decoration:none}
   .nitem:last-child{border-bottom:0}
   .nitem:hover .ntit{color:var(--acc)}
@@ -135,8 +139,6 @@
   .ntit .pdf{font-size:10px;font-weight:700;color:var(--acc);border:1px solid #d6a84b55;border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:1px}
   .nmeta{font-size:12px;color:var(--mut);white-space:nowrap;text-align:right}
   .nvacio{color:var(--mut);font-size:13px;padding:14px 4px}
-  .nmas{text-align:center;margin-top:8px}
-  .nmas button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);font:600 12px system-ui;padding:6px 14px;border-radius:7px;cursor:pointer}
   @media (max-width:900px){ .noticias{margin:0 16px 18px} .nitem{grid-template-columns:54px 1fr} .nmeta{grid-column:2;text-align:left} }
   footer{color:var(--mut);font-size:12px;padding:0 28px 26px;line-height:1.6}
   footer b{color:var(--txt);font-weight:600}
@@ -204,8 +206,8 @@
     <div class="ctrl" id="nctrl"><button data-n="hechos" class="on">Hechos relevantes · BYMA</button><button data-n="prensa">Prensa</button></div>
   </div>
   <div class="ctrl nfil" id="nfil"></div>
-  <div class="nlista" id="nlista"></div>
-  <div class="nmas"><button id="nmas" style="display:none">Ver más</button></div>
+  <div class="nlwrap" id="nlwrap"><div class="nlista" id="nlista"></div></div>
+  <div class="ncuenta" id="ncuenta"></div>
   <div class="nota" id="nnota"></div>
 </section>
 <footer>
@@ -804,7 +806,8 @@ document.getElementById("hctrl").addEventListener("click", e=>{
 cargarHist(); setInterval(cargarHist, 300000);
 
 // ---------------- noticias ----------------
-const N = {datos:null, tipo:"hechos", tk:"TODAS", ver:25};
+const N = {datos:null, tipo:"hechos", sel:new Set(), rec:false};
+const N_VISIBLES = 10;
 const esc = t => String(t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function hace(iso){
   const f=new Date(iso), m=(Date.now()-f)/6e4;
@@ -815,14 +818,19 @@ function hace(iso){
   return f.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",timeZone:"America/Argentina/Buenos_Aires"})+" "+hh;
 }
 function pintarNoticias(){
-  const lista=document.getElementById("nlista"), fil=document.getElementById("nfil"), mas=document.getElementById("nmas");
+  const lista=document.getElementById("nlista"), fil=document.getElementById("nfil"), wrap=document.getElementById("nlwrap");
   const todas = (N.datos && N.datos[N.tipo]) || [];
   const tks = [...new Set(todas.map(n=>n.ticker))].sort();
   const hayRec = N.tipo==="hechos" && todas.some(n=>n.recompra);
-  if(N.tk!=="TODAS" && !(N.tk==="RECOMPRAS" && hayRec) && !tks.includes(N.tk)) N.tk="TODAS";
-  fil.innerHTML = ["TODAS",...(hayRec?["RECOMPRAS"]:[]),...tks].map(t=>`<button data-tk="${t}" class="${t===N.tk?'on':''}${t==="RECOMPRAS"?' rec':''}">${t==="TODAS"?"Todas":t==="RECOMPRAS"?"Recompras":t}</button>`).join("");
-  const vis = todas.filter(n=>N.tk==="TODAS"||(N.tk==="RECOMPRAS"?n.recompra:n.ticker===N.tk));
-  lista.innerHTML = vis.length ? vis.slice(0,N.ver).map(n=>{
+  for (const t of [...N.sel]) if(!tks.includes(t)) N.sel.delete(t);
+  if(!hayRec) N.rec=false;
+  const todasOn = !N.sel.size && !N.rec;
+  fil.innerHTML = `<button data-tk="TODAS" class="${todasOn?'on':''}">Todas</button>`
+    + (hayRec ? `<button data-tk="RECOMPRAS" class="rec${N.rec?' on':''}">Recompras</button>` : "")
+    + tks.map(t=>`<button data-tk="${t}" class="${N.sel.has(t)?'on':''}">${t}</button>`).join("");
+  const vis = todas.filter(n=>(!N.sel.size || N.sel.has(n.ticker)) && (!N.rec || n.recompra));
+  const scroll = lista.scrollTop;
+  lista.innerHTML = vis.length ? vis.map(n=>{
     let pdf = "", tip = "";
     if (N.tipo==="hechos") {
       const directo = /^data\/hr\//.test(n.url||""), cnv = /cnv\.gov\.ar/i.test(n.url||"");
@@ -834,8 +842,14 @@ function pintarNoticias(){
     return n.url
       ? `<a class="nitem" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"${tip}><span class="ntk">${n.ticker}</span><span class="ntit">${n.recompra&&N.tipo==="hechos"?'<span class="rec">RECOMPRA</span>':''}${esc(n.titulo)}${pdf}</span><span class="nmeta">${meta}</span></a>`
       : `<div class="nitem"><span class="ntk">${n.ticker}</span><span class="ntit">${esc(n.titulo)}</span><span class="nmeta">${meta}</span></div>`;
-  }).join("") : `<div class="nvacio">Sin ${N.tipo==="hechos"?"hechos relevantes":"titulares"} en los últimos ${N.tipo==="hechos"?30:7} días${N.tk==="RECOMPRAS"?" de recompras":N.tk!=="TODAS"?" para "+N.tk:""}.</div>`;
-  mas.style.display = vis.length>N.ver ? "inline-block" : "none";
+  }).join("") : `<div class="nvacio">Sin ${N.tipo==="hechos"?"hechos relevantes":"titulares"} en los últimos ${N.tipo==="hechos"?30:7} días${N.rec?" de recompras":""}${N.sel.size?" para "+[...N.sel].join(", "):""}.</div>`;
+  // se ven las primeras 10; el resto, desplazando con la ruedita dentro del panel
+  const items = lista.querySelectorAll(".nitem");
+  lista.style.maxHeight = items.length > N_VISIBLES ? (items[N_VISIBLES].offsetTop - items[0].offsetTop) + "px" : "";
+  lista.scrollTop = scroll;
+  const fin = () => wrap.classList.toggle("mas", lista.scrollTop + lista.clientHeight < lista.scrollHeight - 4);
+  lista.onscroll = fin; fin();
+  document.getElementById("ncuenta").textContent = vis.length > N_VISIBLES ? `${vis.length} ${N.tipo==="hechos"?"hechos":"titulares"} · desplazá dentro del panel para ver más` : (vis.length ? `${vis.length} ${N.tipo==="hechos"?"hechos":"titulares"}` : "");
   document.getElementById("nnota").textContent = N.tipo==="hechos" ? "Fuente: BYMA, últimos 30 días. Cada link abre el PDF del documento. Los más nuevos pueden tardar unos minutos en tener su PDF: mientras tanto el link lleva a la página de la empresa en la CNV." : "";
 }
 async function cargarNoticias(){
@@ -843,9 +857,13 @@ async function cargarNoticias(){
   pintarNoticias();
 }
 document.getElementById("nctrl").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return;
-  N.tipo=b.dataset.n; N.ver=25; document.querySelectorAll("#nctrl button").forEach(x=>x.classList.toggle("on",x===b)); pintarNoticias(); });
-document.getElementById("nfil").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; N.tk=b.dataset.tk; N.ver=25; pintarNoticias(); });
-document.getElementById("nmas").addEventListener("click", ()=>{ N.ver+=25; pintarNoticias(); });
+  N.tipo=b.dataset.n; document.getElementById("nlista").scrollTop=0; document.querySelectorAll("#nctrl button").forEach(x=>x.classList.toggle("on",x===b)); pintarNoticias(); });
+document.getElementById("nfil").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return;
+  const t=b.dataset.tk;
+  if(t==="TODAS"){ N.sel.clear(); N.rec=false; }
+  else if(t==="RECOMPRAS") N.rec=!N.rec;
+  else N.sel.has(t) ? N.sel.delete(t) : N.sel.add(t);   // se pueden elegir varias empresas
+  document.getElementById("nlista").scrollTop=0; pintarNoticias(); });
 cargarNoticias(); setInterval(cargarNoticias, 300000);
 </script>
 <div class="ctip" id="ctip"></div>
