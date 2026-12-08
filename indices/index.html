@@ -57,9 +57,17 @@
   .ctrl button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);font:600 12px system-ui;padding:5px 10px;border-radius:7px;cursor:pointer}
   .ctrl button.on{color:var(--txt);border-color:#3a4656;background:#222b36}
   .cinta-top{display:flex;align-items:center;gap:14px;margin:18px 28px 0;padding:8px 0 8px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  .cinta-tit{min-width:96px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
+  .cinta-tit{display:inline-flex;align-items:center;gap:8px;min-width:150px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
   .cinta-top .cinta{flex:1;min-width:0}
   .cinta-int{margin-top:8px}
+  .cinta-tit .ico{height:16px;width:auto;flex:none;border-radius:2px}
+  .ctx{display:flex;flex-direction:column;gap:3px}
+  .cest{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.2px;text-transform:none;color:var(--mut)}
+  .cdot{width:7px;height:7px;border-radius:50%;background:var(--mut);flex:none}
+  .cest.ab .cdot{background:var(--up)} .cest.ce .cdot{background:var(--down)} .cest.pr .cdot{background:var(--acc)}
+  .cest.ce .ctxt{color:#e58b89}
+  .cdem{display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:0 5px;border-radius:4px;background:#ffffff0d;color:var(--mut);font-size:10px}
+  .cdem svg{width:10px;height:10px}
   .comp{padding:0}
   .comp summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:12px;padding:16px 22px;user-select:none}
   .comp summary::-webkit-details-marker{display:none}
@@ -130,7 +138,8 @@
     header{flex-direction:column;align-items:flex-start;gap:10px;padding:16px}
     #avisos,footer{padding-left:16px;padding-right:16px}
     .cinta-top{margin:14px 16px 0}
-    .cinta-tit{display:none}
+    .cinta-tit{min-width:0}
+    .cinta-tit .cn,.cinta-tit .ctxt{display:none}
     .hist{margin:0 16px 18px}
     svg.hchart{height:260px}
     .valor{font-size:36px}
@@ -148,9 +157,11 @@
   </div>
 </header>
 <div id="avisos"></div>
-<div class="cinta-top"><span class="cinta-tit">MSCI Merval</span><div class="cinta"><div class="pista" id="pista-merval"></div></div></div>
-<div class="cinta-top cinta-int" id="cinta-int" style="display:none"><span class="cinta-tit">Índices</span><div class="cinta"><div class="pista" id="pista-int"></div></div></div>
-<div class="cinta-top cinta-int" id="cinta-24h" style="display:none"><span class="cinta-tit">24 horas</span><div class="cinta"><div class="pista" id="pista-24h"></div></div></div>
+<div class="cinta-top"><span class="cinta-tit"><svg class="ico" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2.5" fill="#fff"/><rect width="30" height="6.67" rx="2.5" fill="#74acdf"/><rect y="13.33" width="30" height="6.67" rx="2.5" fill="#74acdf"/><rect y="4" width="30" height="2.67" fill="#74acdf"/><rect y="13.33" width="30" height="2.67" fill="#74acdf"/><g fill="#f6b40e"><circle cx="15" cy="10" r="2.1"/><g stroke="#f6b40e" stroke-width=".8" stroke-linecap="round"><path d="M15 6.6v1M15 12.4v1M11.6 10h1M17.4 10h1M12.6 7.6l.7.7M16.7 11.7l.7.7M12.6 12.4l.7-.7M16.7 8.3l.7-.7"/></g></g></svg><span class="ctx"><span class="cn">MSCI Merval</span><small class="cest" id="est-merval"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-merval"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-adr" style="display:none" title="ADRs argentinos en Nueva York, en US$"><span class="cinta-tit"><span class="ctx"><span class="cn">ADRs</span><small class="cest" id="est-adr"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-adr"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-int" style="display:none"><span class="cinta-tit"><span class="ctx"><span class="cn">Índices</span><small class="cest" id="est-int"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-int"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-mat" style="display:none" title="Futuros, primer vencimiento. Soja, maíz y trigo en US$ por tonelada"><span class="cinta-tit"><span class="ctx"><span class="cn">Materias primas</span><small class="cest" id="est-mat"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-mat"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-24h" style="display:none"><span class="cinta-tit"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f7a600"/><circle cx="10" cy="10" r="7" fill="none" stroke="#ffd36b" stroke-width="1"/><text x="10" y="14.2" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="800" fill="#1a1205">₿</text></svg><span class="ctx"><span class="cn">Cripto</span><small class="cest" id="est-24h"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-24h"></div></div></div>
 <main id="main"></main>
 <section class="card hist">
   <div class="cab">
@@ -261,6 +272,40 @@ function columna(r){
 }
 
 const CINTA = {};
+// estado de cada mercado y demora de cada cinta
+let FECHA_DATOS = null; const ACT = {};
+const hhmm = iso => iso ? new Date(iso).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"}) : null;
+function enZona(tz){  // día de la semana (0=dom) y minutos desde las 00:00 en esa zona
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const dia = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday);
+  return {dia, min: (+p.hour%24)*60 + (+p.minute), fecha:`${p.year}-${p.month}-${p.day}`};
+}
+const RELOJ = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 3.2V6l1.9 1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+function ponerEstado(id, tipo, txt, tip, demora){
+  const el = document.getElementById("est-"+id); if(!el) return;
+  el.className = "cest " + tipo;
+  el.querySelector(".ctxt").innerHTML = txt + (demora ? ` <span class="cdem">${RELOJ}${demora}′</span>` : "");
+  el.title = tip || txt;
+}
+function estadoCintas(){
+  const act = k => ACT[k] ? ` · ${ACT[k]}` : "";
+  // BYMA: lunes a viernes de 11 a 17 (hora argentina)
+  const ar = enZona("America/Argentina/Buenos_Aires"), hoyDatos = FECHA_DATOS === ar.fecha;
+  const tipM = "BYMA: datos públicos con ~20 min de demora; el bot los toma cada 10 min (último dato a la hora indicada)";
+  const mAb = ar.dia>=1 && ar.dia<=5 && ar.min>=11*60 && ar.min<17*60 && (hoyDatos || ar.min < 11*60+40);
+  const ult = k => ACT[k] ? ` Último dato: ${ACT[k]}.` : "";
+  ponerEstado("merval", mAb?"ab":"ce", mAb?"Abierto":"Cerrado", "BYMA: datos públicos con ~20 min de demora, que el bot toma cada 10 min."+ult("merval"), mAb?20:null);
+  // Nueva York: lunes a viernes de 9:30 a 16 (hora de NY); no contempla feriados de EE.UU.
+  const ny = enZona("America/New_York"), nyAb = ny.dia>=1 && ny.dia<=5 && ny.min>=570 && ny.min<960;
+  const tipY = "Yahoo Finance, que el bot toma cada 10 min en días hábiles de 10:50 a 17:35.";
+  ponerEstado("adr", nyAb?"ab":"ce", nyAb?"Abierto":"Cerrado", tipY+" Demora total ~10-20 min."+ult("adr"), nyAb?10:null);
+  ponerEstado("int", nyAb?"ab":"ce", nyAb?"Abierto":"Cerrado", tipY+" VIX y Bovespa tienen 15 min de demora en origen: total ~15-25 min."+ult("int"), nyAb?15:null);
+  // futuros CME: de domingo 18 h a viernes 17 h (hora de NY), con pausa diaria de 17 a 18
+  const futAb = !(ny.dia===6 || (ny.dia===5 && ny.min>=1020) || (ny.dia===0 && ny.min<1080)) && !(ny.min>=1020 && ny.min<1080);
+  ponerEstado("mat", futAb?"ab":"ce", futAb?"Abierto":"Cerrado", tipY+" Futuros con hasta 15 min de demora en origen: total ~15-25 min. Los granos tienen horario propio."+ult("mat"), futAb?15:null);
+  ponerEstado("24h","ab","En vivo", "Binance, en vivo las 24 horas: se actualiza cada 30 segundos.");
+}
+setInterval(estadoCintas, 60000);
 function itemCinta(c){
   if (c.var_pct==null) return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo, c.dec??2)}</span>`;
   const dir = c.var_pct>0.00001 ? "▲" : c.var_pct<-0.00001 ? "▼" : "■";
@@ -327,6 +372,7 @@ function render(d){
   const hoy = new Date().toLocaleDateString("sv-SE",{timeZone:"America/Argentina/Buenos_Aires"});
   const [y,m,dd] = d.fecha.split("-");
   const esHoy = d.fecha === hoy;
+  FECHA_DATOS = d.fecha; ACT.merval = d.hora_datos ? d.hora_datos.slice(0,5) : null; estadoCintas();
   pill.className = "pill sim";
   pt.textContent = esHoy ? "DEMORA ~20 MIN · BYMA" : "CIERRE " + `${dd}/${m}/${y}`;
   document.getElementById("tick").textContent = `${dd}/${m} ${d.hora_datos}`;
@@ -389,11 +435,23 @@ async function cargarInternacional(){
     const d = await fetch("data/internacional.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null);
     if(!d || !d.items || !d.items.length) return;
     const items = d.items.map((x,i)=>({ticker:x.nombre, ultimo:x.precio, var_pct:x.var_pct, peso_pct:-i}));
-    document.getElementById("cinta-int").style.display = "";
+    document.getElementById("cinta-int").style.display = ""; ACT.int = hhmm(d.actualizado); estadoCintas();
     cinta("int", items);
   }catch(e){}
 }
 cargarInternacional(); setInterval(cargarInternacional, 120000);
+
+// cinta de ADRs argentinos (Yahoo Finance, la actualiza el bot en cada vuelta)
+async function cargarADRs(){
+  try{
+    const d = await fetch("data/adrs.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null);
+    if(!d || !d.items || !d.items.length) return;
+    const items = d.items.map((x,i)=>({ticker:x.simbolo, ultimo:x.precio, var_pct:x.var_pct, peso_pct:-i}));
+    document.getElementById("cinta-adr").style.display = ""; ACT.adr = hhmm(d.actualizado); estadoCintas();
+    cinta("adr", items);
+  }catch(e){}
+}
+cargarADRs(); setInterval(cargarADRs, 120000);
 
 // cinta 24 horas: criptomonedas en vivo desde Binance (la pide el navegador, no depende del bot)
 const CRIPTOS = [["BTCUSDT","Bitcoin"],["ETHUSDT","Ethereum"],["SOLUSDT","Solana"],["BNBUSDT","BNB"],
@@ -409,13 +467,25 @@ async function cargar24h(){
         const px = +por[s].lastPrice;
         return {ticker:nombre, ultimo:px, var_pct:+por[s].priceChangePercent, peso_pct:-i, dec: px<1 ? 4 : 2};
       });
-      document.getElementById("cinta-24h").style.display = "";
+      document.getElementById("cinta-24h").style.display = ""; ACT["24h"] = hhmm(new Date().toISOString()); estadoCintas();
       cinta("24h", items);
       return;
     }catch(e){}
   }
 }
 cargar24h(); setInterval(cargar24h, 30000);
+
+// cinta de materias primas (Yahoo Finance, la actualiza el bot en cada vuelta; granos en US$/tn)
+async function cargarMaterias(){
+  try{
+    const d = await fetch("data/materias.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null);
+    if(!d || !d.items || !d.items.length) return;
+    const items = d.items.map((x,i)=>({ticker:x.nombre, ultimo:x.precio, var_pct:x.var_pct, peso_pct:-i, dec: x.precio<10 ? 3 : 2}));
+    document.getElementById("cinta-mat").style.display = ""; ACT.mat = hhmm(d.actualizado); estadoCintas();
+    cinta("mat", items);
+  }catch(e){}
+}
+cargarMaterias(); setInterval(cargarMaterias, 120000);
 // ---------------- histórico ----------------
 const H = {series:{}, ccl:[], mon:"ARS", ind:"merval", tipo:"linea", per:"A", rango:"TODO", log:true,
            ov:new Set(), os:new Set(), tool:null, temp:null, vista:null, d:[], ind_:{}, geo:null};
