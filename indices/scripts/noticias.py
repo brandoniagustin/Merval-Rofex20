@@ -1,8 +1,14 @@
 """
 Noticias de las empresas de los índices:
-- Hechos relevantes oficiales publicados por BYMA (con link al PDF).
+- Hechos relevantes publicados en BYMA (incluye los informes de recompra de acciones propias).
+  BYMA no deja enlazar sus PDF desde otros sitios, así que el bot descarga cada PDF
+  (respetando el límite de BYMA: uno por minuto, unos pocos por vuelta) y lo publica
+  junto a la página en indices/data/hr/. Mientras un PDF está pendiente, el link va a
+  la página de la CNV de esa empresa, filtrada por hechos relevantes.
+  BYMA solo devuelve la última semana: se van acumulando los de los últimos 30 días.
 - Titulares de prensa de Google News (titular, medio y link a la nota original).
-Se guarda en indices/data/noticias.json. Se refresca como máximo cada 30 minutos.
+Se guarda en indices/data/noticias.json. La lista se refresca como máximo cada 30 minutos;
+los PDF pendientes se bajan en cada vuelta.
 """
 import json
 import os
@@ -17,12 +23,18 @@ import requests
 
 ART = timezone(timedelta(hours=-3))
 BYMA = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/"
-# BYMA no permite enlazar los PDF desde otros sitios: se enlaza a su listado oficial de hechos relevantes
-LISTADO_HR = "https://open.bymadata.com.ar/#/issuers-negociable-securities-information"
+# Página de la CNV de cada empresa, filtrada por hechos relevantes (formType=HECHOR)
+CNV_EMPRESA = "https://www.cnv.gov.ar/SitioWeb/Empresas/Empresa/{cuit}?formType=HECHOR&fdesde={desde}"
+DIAS_HR = 30
+PDF_POR_VUELTA = 3
+PAUSA_PDF = 65        # segundos entre descargas (BYMA corta si se pide más de uno por minuto)
 UA = {"User-Agent": "Mozilla/5.0"}
 CADA_MIN = 30
 DIAS = 7
 POR_EMPRESA = 8
+RECOMPRA = re.compile(r"adquisici[oó]n de acciones propias|recompra", re.I)
+# avisos que publica VALO como fiduciario de fideicomisos: no son sobre la empresa
+RUIDO = re.compile(r"fideicomiso", re.I)
 
 EMPRESAS = {
     "ALUA": "Aluar", "BBAR": "BBVA Argentina", "BMA": "Banco Macro", "BYMA": "Bolsas y Mercados Argentinos",
@@ -33,26 +45,89 @@ EMPRESAS = {
     "TRAN": "Transener", "TXAR": "Ternium Argentina", "VALO": "Banco de Valores", "YPFD": "YPF",
 }
 
+# CUIT de cada emisora según el buscador de la CNV
+CUIT = {
+    "ALUA": "30522780606", "BBAR": "30500003193", "BMA": "30500010084", "BYMA": "30715471953",
+    "CEPU": "33650305499", "COME": "33526316989", "CRES": "30509300700", "ECOG": "30658275522",
+    "EDN": "30655116202", "GGAL": "30704962807", "LOMA": "30500530851", "METR": "30657863676",
+    "PAMP": "30526552659", "SUPV": "30617442937", "TECO2": "30639453738", "TGNO4": "30657863056",
+    "TGSU2": "30657862068", "TRAN": "30663148776", "TXAR": "30516888241", "VALO": "30576124275",
+    "YPFD": "30546689979",
+}
 
-def hechos_relevantes(tickers):
-    headers = {**UA, "Content-Type": "application/json", "Options": "noticias", "Origin": "https://open.bymadata.com.ar"}
-    body = {"filter": True, "page": 1, "pageSize": 500}
+
+def url_cnv(ticker, desde):
+    return CNV_EMPRESA.format(cuit=CUIT[ticker], desde=f"{desde.day}/{desde.month}/{desde.year}")
+
+
+def _req(metodo, url, **kw):
     try:
-        r = requests.post(BYMA + "bnown/relevant-facts", json=body, headers=headers, timeout=30)
+        return requests.request(metodo, url, **kw)
     except requests.exceptions.SSLError:
         requests.packages.urllib3.disable_warnings()
-        r = requests.post(BYMA + "bnown/relevant-facts", json=body, headers=headers, timeout=30, verify=False)
+        return requests.request(metodo, url, verify=False, **kw)
+
+
+def hechos_byma(tickers):
+    headers = {**UA, "Content-Type": "application/json", "Options": "noticias", "Origin": "https://open.bymadata.com.ar"}
+    r = _req("POST", BYMA + "bnown/relevant-facts", json={"filter": True, "page": 1, "pageSize": 500},
+             headers=headers, timeout=30)
     r.raise_for_status()
-    out = []
+    out, vistos = [], set()
     for x in r.json().get("data", []):
-        if x.get("especie") not in tickers:
+        tit = (x.get("referencia") or "").strip()
+        if x.get("especie") not in tickers or not x.get("descarga") or RUIDO.search(tit) or x["descarga"] in vistos:
             continue
+        vistos.add(x["descarga"])
         f = datetime.strptime(x["fecha"][:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ART)
-        out.append({
-            "ticker": x["especie"], "fecha": f.isoformat(), "titulo": (x.get("referencia") or "").strip(),
-            "fuente": "BYMA · Hecho relevante", "url": LISTADO_HR,
-        })
+        out.append({"id": x["descarga"], "ext": (x.get("tipoArchivo") or "pdf").lower(), "ticker": x["especie"],
+                    "fecha": f.isoformat(), "titulo": re.sub(r"\s+", " ", tit),
+                    "recompra": bool(RECOMPRA.search(tit)), "fuente": "BYMA · Hecho relevante"})
     return out
+
+
+def _archivo(h):
+    return f"hr/{h['id']}.{h['ext']}"
+
+
+def bajar_pdfs(hechos, data_dir, maximo=PDF_POR_VUELTA):
+    """Baja los PDF que faltan (primero las recompras, después los más nuevos). Devuelve cuántos bajó."""
+    os.makedirs(os.path.join(data_dir, "hr"), exist_ok=True)
+    pend = [h for h in hechos if not os.path.exists(os.path.join(data_dir, _archivo(h)))]
+    pend = sorted([h for h in pend if h.get("recompra")], key=lambda h: h["fecha"], reverse=True) + \
+           sorted([h for h in pend if not h.get("recompra")], key=lambda h: h["fecha"], reverse=True)
+    bajados = 0
+    for i, h in enumerate(pend[:maximo]):
+        if i:
+            time.sleep(PAUSA_PDF)
+        try:
+            r = _req("GET", BYMA + f"sba/download/{h['id']}", timeout=60,
+                     headers={**UA, "Options": "notices-and-events", "Origin": "https://open.bymadata.com.ar"})
+        except Exception as e:
+            print(f"PDF {h['id']} falló: {e}")
+            break
+        ok = r.status_code == 200 and (h["ext"] != "pdf" or r.content[:5] == b"%PDF-")
+        if not ok:
+            print(f"PDF {h['id']}: BYMA respondió {r.status_code}; sigo en la próxima vuelta")
+            break  # casi siempre es el límite por minuto
+        with open(os.path.join(data_dir, _archivo(h)), "wb") as f:
+            f.write(r.content)
+        bajados += 1
+    return bajados
+
+
+def poner_links(hechos, data_dir, desde):
+    for h in hechos:
+        h["url"] = ("data/" + _archivo(h)) if os.path.exists(os.path.join(data_dir, _archivo(h))) \
+            else url_cnv(h["ticker"], desde)
+
+
+def limpiar_pdfs(hechos, data_dir):
+    vivos = {os.path.basename(_archivo(h)) for h in hechos}
+    carpeta = os.path.join(data_dir, "hr")
+    for f in os.listdir(carpeta) if os.path.isdir(carpeta) else []:
+        if f not in vivos:
+            os.remove(os.path.join(carpeta, f))
 
 
 def prensa(ticker, nombre, desde):
@@ -80,37 +155,56 @@ def prensa(ticker, nombre, desde):
 
 def actualizar(data_dir, forzar=False):
     ruta = os.path.join(data_dir, "noticias.json")
-    if not forzar and os.path.exists(ruta):
+    ahora = datetime.now(ART)
+    desde_hr = ahora - timedelta(days=DIAS_HR)
+    previo = None
+    if os.path.exists(ruta):
         try:
             previo = json.load(open(ruta, encoding="utf-8"))
-            ult = datetime.fromisoformat(previo["actualizado"])
-            if datetime.now(ART) - ult < timedelta(minutes=CADA_MIN):
-                return False
         except Exception:
-            pass
-    ahora = datetime.now(ART)
-    desde = ahora - timedelta(days=DIAS)
-    doc = {"actualizado": ahora.isoformat(timespec="seconds"), "hechos": [], "prensa": []}
-    try:
-        doc["hechos"] = sorted(hechos_relevantes(set(EMPRESAS)), key=lambda n: n["fecha"], reverse=True)
-    except Exception as e:
-        print(f"BYMA hechos relevantes falló: {e}")
-    vistos = set()
-    for t, nombre in EMPRESAS.items():
+            previo = None
+    toca = forzar or not previo or "actualizado" not in previo or \
+        ahora - datetime.fromisoformat(previo["actualizado"]) >= timedelta(minutes=CADA_MIN)
+
+    # hechos anteriores (BYMA solo devuelve la última semana): se conservan 30 días
+    hechos = {h["id"]: h for h in (previo or {}).get("hechos", [])
+              if h.get("id") and h["fecha"] >= desde_hr.isoformat()}
+    doc = {"actualizado": (previo or {}).get("actualizado", ahora.isoformat(timespec="seconds")),
+           "hechos": [], "prensa": (previo or {}).get("prensa", [])}
+
+    if toca:
+        doc["actualizado"] = ahora.isoformat(timespec="seconds")
         try:
-            for n in prensa(t, nombre, desde):
-                clave = re.sub(r"\W+", "", n["titulo"].lower())[:90]
-                if clave in vistos:
-                    continue
-                vistos.add(clave)
-                doc["prensa"].append(n)
+            for h in hechos_byma(set(EMPRESAS)):
+                hechos[h["id"]] = h
         except Exception as e:
-            print(f"Google News ({t}) falló: {e}")
-        time.sleep(0.5)
-    doc["prensa"].sort(key=lambda n: n["fecha"], reverse=True)
+            print(f"BYMA hechos relevantes falló: {e}")
+        desde = ahora - timedelta(days=DIAS)
+        prensa_nueva, vistos = [], set()
+        for t, nombre in EMPRESAS.items():
+            try:
+                for n in prensa(t, nombre, desde):
+                    clave = re.sub(r"\W+", "", n["titulo"].lower())[:90]
+                    if clave in vistos:
+                        continue
+                    vistos.add(clave)
+                    prensa_nueva.append(n)
+            except Exception as e:
+                print(f"Google News ({t}) falló: {e}")
+            time.sleep(0.5)
+        if prensa_nueva:
+            doc["prensa"] = sorted(prensa_nueva, key=lambda n: n["fecha"], reverse=True)
+
+    doc["hechos"] = sorted(hechos.values(), key=lambda n: n["fecha"], reverse=True)
+    bajados = bajar_pdfs(doc["hechos"], data_dir)
+    limpiar_pdfs(doc["hechos"], data_dir)
+    poner_links(doc["hechos"], data_dir, desde_hr)
+    if not toca and not bajados:
+        return False
     if not doc["hechos"] and not doc["prensa"]:
         return False
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
-    print(f'Noticias: {len(doc["hechos"])} hechos relevantes, {len(doc["prensa"])} titulares')
+    pend = sum(1 for h in doc["hechos"] if not h["url"].startswith("data/"))
+    print(f'Noticias: {len(doc["hechos"])} hechos ({bajados} PDF nuevos, {pend} pendientes), {len(doc["prensa"])} titulares')
     return True
