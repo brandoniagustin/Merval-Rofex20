@@ -98,6 +98,15 @@ def leer_json(ruta, defecto):
         return defecto
 
 
+def actualizar_noticias():
+    # noticias (como máximo cada 30 minutos; si falla no afecta a los índices)
+    try:
+        import noticias
+        noticias.actualizar(DATA)
+    except Exception as e:
+        print(f"Noticias: {e}")
+
+
 def main():
     with open(os.path.join(RAIZ, "carteras.json"), encoding="utf-8") as f:
         cfg = json.load(f)
@@ -108,7 +117,8 @@ def main():
     ahora = datetime.now(ART)
     hoy = ahora.strftime("%Y-%m-%d")
     if not hora_datos:
-        print("Sin operaciones del día todavía: no se actualiza.")
+        print("Sin operaciones del día todavía (o feriado): no se actualizan los índices.")
+        actualizar_noticias()  # los hechos relevantes y sus PDF se siguen bajando igual
         return
 
     ruta_latest = os.path.join(DATA, "latest.json")
@@ -204,12 +214,7 @@ def main():
             w.writeheader()
             w.writerows({k: fh.get(k, "") for k in campos} for fh in filas_h)
 
-    # noticias (como máximo cada 30 minutos; si falla no afecta a los índices)
-    try:
-        import noticias
-        noticias.actualizar(DATA)
-    except Exception as e:
-        print(f"Noticias: {e}")
+    actualizar_noticias()
 
     for r in salida:
         print(f'{r["nombre"]:12} {r["valor"]:>14,.2f}  {r["var_pct"]:+.2f}%  (datos {hora_datos})')
