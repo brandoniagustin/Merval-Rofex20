@@ -1,6 +1,8 @@
 """
 Noticias de las empresas de los índices:
-- Hechos relevantes publicados en BYMA (incluye los informes de recompra de acciones propias).
+- Hechos relevantes publicados en BYMA de todas las empresas que cotizan acciones en BYMA
+  (panel líder y panel general; incluye los informes de recompra de acciones propias).
+  Las emisoras que solo tienen ONs, fideicomisos, provincias, etc. quedan afuera.
   BYMA no deja enlazar sus PDF desde otros sitios, así que el bot descarga cada PDF
   (respetando el límite de BYMA: uno por minuto, unos pocos por vuelta) y lo publica
   junto a la página en indices/data/hr/. Mientras un PDF está pendiente, el link va a
@@ -56,8 +58,48 @@ CUIT = {
 }
 
 
+LISTADO_BYMA = "https://open.bymadata.com.ar/#/issuers-negociable-securities-information"
+
+
 def url_cnv(ticker, desde):
+    if ticker not in CUIT:   # empresas sin CUIT cargado: listado oficial de BYMA
+        return LISTADO_BYMA
     return CNV_EMPRESA.format(cuit=CUIT[ticker], desde=f"{desde.day}/{desde.month}/{desde.year}")
+
+
+def cotizantes(data_dir):
+    """Tickers de acciones locales (panel líder + general). Se guardan en data/cotizantes.json
+    porque BYMA devuelve los paneles vacíos fuera de horario y en feriados."""
+    ruta = os.path.join(data_dir, "cotizantes.json")
+    tickers = set()
+    for panel in ("leading-equity", "general-equity"):
+        try:
+            r = _req("POST", BYMA + panel, json={"excludeZeroPxAndQty": False, "T2": False, "T1": True, "T0": False},
+                     headers={**UA, "Content-Type": "application/json"}, timeout=30)
+            j = r.json()
+            tickers |= {x["symbol"] for x in (j if isinstance(j, list) else j.get("data", [])) if x.get("symbol")}
+        except Exception as e:
+            print(f"BYMA panel {panel} falló: {e}")
+    if len(tickers) >= 20:
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump({"actualizado": datetime.now(ART).isoformat(timespec="seconds"), "tickers": sorted(tickers)},
+                      f, ensure_ascii=False, separators=(",", ":"))
+        return tickers
+    try:
+        return set(json.load(open(ruta, encoding="utf-8"))["tickers"])
+    except Exception:
+        return set(EMPRESAS)
+
+
+def ticker_de(especie, tickers):
+    """En los hechos relevantes BYMA usa el código de la emisora (TGSU, TECO), no el de la acción
+    (TGSU2, TECO2): se busca la acción que coincide o que agrega una sola letra o número."""
+    if not especie:
+        return None
+    if especie in tickers:
+        return especie
+    cand = sorted(t for t in tickers if t.startswith(especie) and len(t) == len(especie) + 1)
+    return cand[0] if cand else None
 
 
 def _req(metodo, url, **kw):
@@ -68,7 +110,7 @@ def _req(metodo, url, **kw):
         return requests.request(metodo, url, verify=False, **kw)
 
 
-def hechos_byma(tickers):
+def hechos_byma(tickers, desde):
     headers = {**UA, "Content-Type": "application/json", "Options": "noticias", "Origin": "https://open.bymadata.com.ar"}
     r = _req("POST", BYMA + "bnown/relevant-facts", json={"filter": True, "page": 1, "pageSize": 500},
              headers=headers, timeout=30)
@@ -76,11 +118,12 @@ def hechos_byma(tickers):
     out, vistos = [], set()
     for x in r.json().get("data", []):
         tit = (x.get("referencia") or "").strip()
-        if x.get("especie") not in tickers or not x.get("descarga") or RUIDO.search(tit) or x["descarga"] in vistos:
+        tk = ticker_de(x.get("especie"), tickers)
+        if not tk or not x.get("descarga") or RUIDO.search(tit) or x["descarga"] in vistos:
             continue
         vistos.add(x["descarga"])
         f = datetime.strptime(x["fecha"][:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ART)
-        out.append({"id": x["descarga"], "ext": (x.get("tipoArchivo") or "pdf").lower(), "ticker": x["especie"],
+        out.append({"id": x["descarga"], "ext": (x.get("tipoArchivo") or "pdf").lower(), "ticker": tk,
                     "fecha": f.isoformat(), "titulo": re.sub(r"\s+", " ", tit),
                     "recompra": bool(RECOMPRA.search(tit)), "fuente": "BYMA · Hecho relevante"})
     return out
@@ -175,7 +218,7 @@ def actualizar(data_dir, forzar=False):
     if toca:
         doc["actualizado"] = ahora.isoformat(timespec="seconds")
         try:
-            for h in hechos_byma(set(EMPRESAS)):
+            for h in hechos_byma(cotizantes(data_dir), desde_hr):
                 hechos[h["id"]] = h
         except Exception as e:
             print(f"BYMA hechos relevantes falló: {e}")
