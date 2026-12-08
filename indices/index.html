@@ -57,7 +57,7 @@
   .ctrl button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);font:600 12px system-ui;padding:5px 10px;border-radius:7px;cursor:pointer}
   .ctrl button.on{color:var(--txt);border-color:#3a4656;background:#222b36}
   .cinta-top{display:flex;align-items:center;gap:14px;margin:18px 28px 0;padding:8px 0 8px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  .cinta-tit{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
+  .cinta-tit{min-width:96px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
   .cinta-top .cinta{flex:1;min-width:0}
   .cinta-int{margin-top:8px}
   .comp{padding:0}
@@ -149,7 +149,8 @@
 </header>
 <div id="avisos"></div>
 <div class="cinta-top"><span class="cinta-tit">MSCI Merval</span><div class="cinta"><div class="pista" id="pista-merval"></div></div></div>
-<div class="cinta-top cinta-int" id="cinta-int" style="display:none"><span class="cinta-tit">Internacional</span><div class="cinta"><div class="pista" id="pista-int"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-int" style="display:none"><span class="cinta-tit">Índices</span><div class="cinta"><div class="pista" id="pista-int"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-24h" style="display:none"><span class="cinta-tit">24 horas</span><div class="cinta"><div class="pista" id="pista-24h"></div></div></div>
 <main id="main"></main>
 <section class="card hist">
   <div class="cab">
@@ -261,9 +262,9 @@ function columna(r){
 
 const CINTA = {};
 function itemCinta(c){
-  if (c.var_pct==null) return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo)}</span>`;
+  if (c.var_pct==null) return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo, c.dec??2)}</span>`;
   const dir = c.var_pct>0.00001 ? "▲" : c.var_pct<-0.00001 ? "▼" : "■";
-  return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo)}</span><span class="vr ${cls(c.var_pct)}">${dir} ${fmt(Math.abs(c.var_pct))}%</span>`;
+  return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo, c.dec??2)}</span><span class="vr ${cls(c.var_pct)}">${dir} ${fmt(Math.abs(c.var_pct))}%</span>`;
 }
 function cinta(id, comps){
   const pista = document.getElementById("pista-"+id);
@@ -382,7 +383,7 @@ async function ciclo(){
 }
 ciclo(); setInterval(ciclo, 60000);
 
-// cinta internacional (Yahoo Finance, la actualiza el bot en cada vuelta)
+// cinta de índices (Yahoo Finance, la actualiza el bot en cada vuelta)
 async function cargarInternacional(){
   try{
     const d = await fetch("data/internacional.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null);
@@ -393,6 +394,28 @@ async function cargarInternacional(){
   }catch(e){}
 }
 cargarInternacional(); setInterval(cargarInternacional, 120000);
+
+// cinta 24 horas: criptomonedas en vivo desde Binance (la pide el navegador, no depende del bot)
+const CRIPTOS = [["BTCUSDT","Bitcoin"],["ETHUSDT","Ethereum"],["SOLUSDT","Solana"],["BNBUSDT","BNB"],
+                 ["XRPUSDT","XRP"],["DOGEUSDT","Dogecoin"],["ADAUSDT","Cardano"],["USDTARS","USDT/ARS"]];
+async function cargar24h(){
+  const q = "/api/v3/ticker/24hr?symbols="+encodeURIComponent(JSON.stringify(CRIPTOS.map(c=>c[0])));
+  for (const base of ["https://data-api.binance.vision","https://api.binance.com"]) {
+    try{
+      const d = await fetch(base+q,{cache:"no-store"}).then(r=>r.ok?r.json():null);
+      if(!Array.isArray(d) || !d.length) continue;
+      const por = Object.fromEntries(d.map(x=>[x.symbol,x]));
+      const items = CRIPTOS.filter(c=>por[c[0]]).map(([s,nombre],i)=>{
+        const px = +por[s].lastPrice;
+        return {ticker:nombre, ultimo:px, var_pct:+por[s].priceChangePercent, peso_pct:-i, dec: px<1 ? 4 : 2};
+      });
+      document.getElementById("cinta-24h").style.display = "";
+      cinta("24h", items);
+      return;
+    }catch(e){}
+  }
+}
+cargar24h(); setInterval(cargar24h, 30000);
 // ---------------- histórico ----------------
 const H = {series:{}, ccl:[], mon:"ARS", ind:"merval", tipo:"linea", per:"A", rango:"TODO", log:true,
            ov:new Set(), os:new Set(), tool:null, temp:null, vista:null, d:[], ind_:{}, geo:null};
