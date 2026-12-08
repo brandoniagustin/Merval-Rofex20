@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - name: Actualizar cada 5 minutos
+      - name: Actualizar cada 10 minutos
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
