@@ -112,6 +112,11 @@ def actualizar_noticias():
     except Exception as e:
         print(f"Materias primas: {e}")
     try:
+        import intradia  # gráfico intradiario de las cintas (al pasar el mouse)
+        intradia.actualizar(DATA, RAIZ)
+    except Exception as e:
+        print(f"Intradiario: {e}")
+    try:
         import noticias  # como máximo cada 30 minutos
         noticias.actualizar(DATA)
     except Exception as e:
