@@ -68,6 +68,13 @@
   .cest.ce .ctxt{color:#e58b89}
   .cdem{display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:0 5px;border-radius:4px;background:#ffffff0d;color:var(--mut);font-size:10px}
   .cdem svg{width:10px;height:10px}
+  .it{cursor:default}
+  .ctip{position:fixed;z-index:50;pointer-events:none;width:244px;background:#0d1117f2;border:1px solid #3a4656;border-radius:10px;padding:10px 12px 8px;box-shadow:0 8px 24px #0008;font-variant-numeric:tabular-nums;display:none}
+  .ctip .tc{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .ctip b{font-size:13px;letter-spacing:.3px}
+  .ctip .tp{font-size:13px;font-weight:600}
+  .ctip svg{display:block;width:100%;height:72px;margin:6px 0 2px}
+  .ctip .th{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut)}
   .comp{padding:0}
   .comp summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:12px;padding:16px 22px;user-select:none}
   .comp summary::-webkit-details-marker{display:none}
@@ -158,9 +165,9 @@
 </header>
 <div id="avisos"></div>
 <div class="cinta-top"><span class="cinta-tit"><svg class="ico" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2.5" fill="#fff"/><rect width="30" height="6.67" rx="2.5" fill="#74acdf"/><rect y="13.33" width="30" height="6.67" rx="2.5" fill="#74acdf"/><rect y="4" width="30" height="2.67" fill="#74acdf"/><rect y="13.33" width="30" height="2.67" fill="#74acdf"/><g fill="#f6b40e"><circle cx="15" cy="10" r="2.1"/><g stroke="#f6b40e" stroke-width=".8" stroke-linecap="round"><path d="M15 6.6v1M15 12.4v1M11.6 10h1M17.4 10h1M12.6 7.6l.7.7M16.7 11.7l.7.7M12.6 12.4l.7-.7M16.7 8.3l.7-.7"/></g></g></svg><span class="ctx"><span class="cn">MSCI Merval</span><small class="cest" id="est-merval"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-merval"></div></div></div>
-<div class="cinta-top cinta-int" id="cinta-adr" style="display:none" title="ADRs argentinos en Nueva York, en US$"><span class="cinta-tit"><span class="ctx"><span class="cn">ADRs</span><small class="cest" id="est-adr"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-adr"></div></div></div>
-<div class="cinta-top cinta-int" id="cinta-int" style="display:none"><span class="cinta-tit"><span class="ctx"><span class="cn">Índices</span><small class="cest" id="est-int"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-int"></div></div></div>
-<div class="cinta-top cinta-int" id="cinta-mat" style="display:none" title="Futuros, primer vencimiento. Soja, maíz y trigo en US$ por tonelada"><span class="cinta-tit"><span class="ctx"><span class="cn">Materias primas</span><small class="cest" id="est-mat"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-mat"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-adr" style="display:none" title="ADRs argentinos en Nueva York, en US$"><span class="cinta-tit"><svg class="ico" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2.5" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="12" height="10.77" fill="#3c3b6e"/><circle cx="1.8" cy="2" r=".55" fill="#fff"/><circle cx="4.4" cy="2" r=".55" fill="#fff"/><circle cx="7" cy="2" r=".55" fill="#fff"/><circle cx="9.6" cy="2" r=".55" fill="#fff"/><circle cx="3.1" cy="4.2" r=".55" fill="#fff"/><circle cx="5.7" cy="4.2" r=".55" fill="#fff"/><circle cx="8.3" cy="4.2" r=".55" fill="#fff"/><circle cx="1.8" cy="6.4" r=".55" fill="#fff"/><circle cx="4.4" cy="6.4" r=".55" fill="#fff"/><circle cx="7" cy="6.4" r=".55" fill="#fff"/><circle cx="9.6" cy="6.4" r=".55" fill="#fff"/><circle cx="3.1" cy="8.6" r=".55" fill="#fff"/><circle cx="5.7" cy="8.6" r=".55" fill="#fff"/><circle cx="8.3" cy="8.6" r=".55" fill="#fff"/></svg><span class="ctx"><span class="cn">ADRs</span><small class="cest" id="est-adr"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-adr"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-int" style="display:none"><span class="cinta-tit"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="4" fill="#1f6feb"/><path d="M4 14.5l4-4.5 3 2.5 5-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6.5h3v3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ctx"><span class="cn">Índices</span><small class="cest" id="est-int"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-int"></div></div></div>
+<div class="cinta-top cinta-int" id="cinta-mat" style="display:none" title="Futuros, primer vencimiento. Soja, maíz y trigo en US$ por tonelada"><span class="cinta-tit"><svg class="ico" viewBox="2.4 5.4 17.2 12.2" aria-hidden="true"><path d="M3 17l2.2-5h5.6l2.2 5z" fill="#e2a72e" stroke="#9a6b10" stroke-width=".8" stroke-linejoin="round"/><path d="M9 17l2.2-5h5.6L19 17z" fill="#f2c14e" stroke="#9a6b10" stroke-width=".8" stroke-linejoin="round"/><path d="M6 11l2.2-5h5.6L16 11z" fill="#f7d070" stroke="#9a6b10" stroke-width=".8" stroke-linejoin="round"/></svg><span class="ctx"><span class="cn">Materias primas</span><small class="cest" id="est-mat"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-mat"></div></div></div>
 <div class="cinta-top cinta-int" id="cinta-24h" style="display:none"><span class="cinta-tit"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f7a600"/><circle cx="10" cy="10" r="7" fill="none" stroke="#ffd36b" stroke-width="1"/><text x="10" y="14.2" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="800" fill="#1a1205">₿</text></svg><span class="ctx"><span class="cn">Cripto</span><small class="cest" id="est-24h"><i class="cdot"></i><span class="ctxt"></span></small></span></span><div class="cinta"><div class="pista" id="pista-24h"></div></div></div>
 <main id="main"></main>
 <section class="card hist">
@@ -306,6 +313,60 @@ function estadoCintas(){
   ponerEstado("24h","ab","En vivo", "Binance, en vivo las 24 horas: se actualiza cada 30 segundos.");
 }
 setInterval(estadoCintas, 60000);
+
+// gráfico intradiario al pasar el mouse por una cinta
+let INTRA = null;
+async function cargarIntra(){
+  try{ INTRA = await fetch("data/intradia.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null); }catch(e){}
+}
+cargarIntra(); setInterval(cargarIntra, 300000);
+const SIM_CRIPTO = {}; const KL = {};
+async function intraCripto(nombre){
+  const sym = SIM_CRIPTO[nombre]; if(!sym) return null;
+  const k = KL[sym]; if (k && Date.now()-k.t < 60000) return k.s;
+  for (const base of ["https://data-api.binance.vision","https://api.binance.com"]) {
+    try{
+      const d = await fetch(`${base}/api/v3/klines?symbol=${sym}&interval=30m&limit=48`).then(r=>r.ok?r.json():null);
+      if(!Array.isArray(d) || d.length<2) continue;
+      const s = {v:d.map(x=>+x[4]), t0:d[0][0]/1000, t1:d[d.length-1][6]/1000, prev:+d[0][1], h24:true};
+      KL[sym] = {t:Date.now(), s}; return s;
+    }catch(e){}
+  }
+  return null;
+}
+function svgIntra(s){
+  const W=220,H=72,p=4, vals=s.prev!=null ? [...s.v, s.prev] : s.v;
+  const mn=Math.min(...vals), mx=Math.max(...vals), r=(mx-mn)||1, Y=y=>p+(H-2*p)*(1-(y-mn)/r);
+  const d=s.v.map((y,i)=>(i?"L":"M")+(i/(s.v.length-1)*W).toFixed(1)+" "+Y(y).toFixed(1)).join("");
+  const ref = s.prev!=null ? s.prev : s.v[0], col = s.v[s.v.length-1]>=ref ? "var(--up)" : "var(--down)";
+  const base = s.prev!=null ? `<line x1="0" x2="${W}" y1="${Y(s.prev).toFixed(1)}" y2="${Y(s.prev).toFixed(1)}" stroke="#8b97a6" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : "";
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${base}<path d="${d}L${W} ${H}L0 ${H}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.7" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const hTip = t => new Date(t*1000).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
+const dTip = t => new Date(t*1000).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",timeZone:"America/Argentina/Buenos_Aires"});
+let tipAct = null;
+async function mostrarTip(it, x, y){
+  const pista = it.closest(".pista"); if(!pista) return;
+  const cinta = pista.id.replace("pista-",""), clave = it.dataset.t;
+  tipAct = it;
+  const s = cinta==="24h" ? await intraCripto(clave) : (INTRA && INTRA[cinta] && INTRA[cinta][clave]);
+  if (tipAct !== it) return;
+  const tip = document.getElementById("ctip");
+  if(!s || !s.v || s.v.length<2){ tip.style.display="none"; return; }
+  const px = it.querySelector(".px")?.textContent || "", vr = it.querySelector(".vr");
+  const hoyAR = new Date().toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",timeZone:"America/Argentina/Buenos_Aires"});
+  const rueda = s.h24 ? "24 h · - - hace 24 h" : (dTip(s.t1)===hoyAR ? "hoy" : "rueda "+dTip(s.t1)) + (s.prev!=null ? " · - - cierre ant." : "");
+  tip.innerHTML = `<div class="tc"><b>${esc(clave)}</b><span class="tp">${px} ${vr?`<span class="${vr.className.replace("vr ","")}">${vr.textContent}</span>`:""}</span></div>
+    ${svgIntra(s)}<div class="th"><span>${hTip(s.t0)}</span><span>${rueda}</span><span>${hTip(s.t1)}</span></div>`;
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth-w-8, x - w/2)) + "px";
+  tip.style.top = (y + 18 + h > innerHeight ? y - h - 14 : y + 18) + "px";
+}
+function ocultarTip(){ tipAct = null; document.getElementById("ctip").style.display = "none"; }
+document.addEventListener("pointerover", e=>{ const it = e.target.closest(".pista .it"); if(it && it!==tipAct) mostrarTip(it, e.clientX, e.clientY); });
+document.addEventListener("pointerout", e=>{ const it = e.target.closest(".pista .it"); if(it && !it.contains(e.relatedTarget)) ocultarTip(); });
+document.addEventListener("scroll", ocultarTip, {passive:true});
 function itemCinta(c){
   if (c.var_pct==null) return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo, c.dec??2)}</span>`;
   const dir = c.var_pct>0.00001 ? "▲" : c.var_pct<-0.00001 ? "▼" : "■";
@@ -456,6 +517,7 @@ cargarADRs(); setInterval(cargarADRs, 120000);
 // cinta 24 horas: criptomonedas en vivo desde Binance (la pide el navegador, no depende del bot)
 const CRIPTOS = [["BTCUSDT","Bitcoin"],["ETHUSDT","Ethereum"],["SOLUSDT","Solana"],["BNBUSDT","BNB"],
                  ["XRPUSDT","XRP"],["DOGEUSDT","Dogecoin"],["ADAUSDT","Cardano"],["USDTARS","USDT/ARS"]];
+CRIPTOS.forEach(([s,n])=>SIM_CRIPTO[n]=s);
 async function cargar24h(){
   const q = "/api/v3/ticker/24hr?symbols="+encodeURIComponent(JSON.stringify(CRIPTOS.map(c=>c[0])));
   for (const base of ["https://data-api.binance.vision","https://api.binance.com"]) {
@@ -832,5 +894,6 @@ document.getElementById("nfil").addEventListener("click", e=>{ const b=e.target.
 document.getElementById("nmas").addEventListener("click", ()=>{ N.ver+=25; pintarNoticias(); });
 cargarNoticias(); setInterval(cargarNoticias, 300000);
 </script>
+<div class="ctip" id="ctip"></div>
 </body>
 </html>
