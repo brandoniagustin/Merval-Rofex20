@@ -105,12 +105,13 @@
   .hstats{display:flex;gap:26px;margin:12px 0 4px;color:var(--mut);font-size:12.5px;flex-wrap:wrap}
   .hstats b{color:var(--txt);font-weight:600;margin-left:6px}
   .hwrap{position:relative}
-  .hat{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
-  .hat .lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-right:2px}
-  .hat button[data-ov].on{border-bottom-width:2px}
+  .hzoom{position:absolute;top:14px;left:14px;display:flex;gap:4px;opacity:.55;transition:opacity .2s}
+  .hwrap:hover .hzoom{opacity:1}
+  .hzoom button{width:28px;height:26px;border-radius:6px;border:1px solid var(--line);background:#151b23e6;color:var(--txt);font:600 15px system-ui;line-height:1;cursor:pointer;padding:0}
+  .hzoom button:hover{border-color:#3a4656;background:#222b36}
+  svg.hnav{display:block;width:100%;height:58px;margin-top:2px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+  .hnav text{fill:var(--mut);font-size:10.5px}
   svg.hchart{display:block;width:100%;height:340px;margin-top:8px;touch-action:pan-y}
-  svg.hpane{display:block;width:100%;height:110px}
-  .hpane text{fill:var(--mut);font-size:11px}
   .hayuda{position:absolute;left:10px;bottom:-2px;font-size:11px;color:var(--mut);pointer-events:none}
   .hwrap{padding-bottom:16px;user-select:none;-webkit-user-select:none}
   .hchart text{fill:var(--mut);font-size:11px}
@@ -187,29 +188,14 @@
       <span class="sep"></span><button id="hlog" class="on">Escala log</button>
     </div>
   </div>
-  <div class="ctrl hat" id="hat">
-    <span class="lbl">Indicadores</span>
-    <button data-ov="sma20">SMA 20</button><button data-ov="sma50">SMA 50</button><button data-ov="sma200">SMA 200</button>
-    <button data-ov="ema9">EMA 9</button><button data-ov="ema21">EMA 21</button>
-    <span class="sep"></span>
-    <button data-os="rsi">RSI 14</button><button data-os="macd">MACD</button>
-    <span class="sep"></span>
-    <span class="lbl">Dibujo</span>
-    <button data-tool="h" title="Clic en el gráfico para fijar un precio">─ Horizontal</button>
-    <button data-tool="t" title="Clic en dos puntos">╱ Tendencia</button>
-    <button data-tool="f" title="Clic en el máximo y en el mínimo (o al revés)">Fibonacci</button>
-    <button id="hborrar" title="Borra los dibujos de este gráfico">Borrar dibujos</button>
-    <span class="sep"></span>
-    <button id="hreset" title="También con doble clic sobre el gráfico">Restablecer zoom</button>
-  </div>
   <div class="hstats num" id="hstats"></div>
   <div class="hwrap" id="hwrap">
     <svg class="hchart" id="hchart"></svg>
-    <svg class="hpane" id="hrsi" style="display:none"></svg>
-    <svg class="hpane" id="hmacd" style="display:none"></svg>
+    <div class="hzoom" id="hzoom"><button data-z="in" title="Acercar">+</button><button data-z="out" title="Alejar">−</button><button data-z="reset" title="Restablecer (también con doble clic)">↺</button></div>
     <div class="tip num" id="htip"></div>
     <div class="hayuda" id="hayuda"></div>
   </div>
+  <svg class="hnav" id="hnav"></svg>
   <div class="ley" id="hley"></div>
 </section>
 <section class="card noticias">
@@ -549,13 +535,9 @@ async function cargarMaterias(){
 }
 cargarMaterias(); setInterval(cargarMaterias, 120000);
 // ---------------- histórico ----------------
-const H = {series:{}, ccl:[], mon:"ARS", ind:"merval", tipo:"linea", per:"A", rango:"TODO", log:true,
-           ov:new Set(), os:new Set(), tool:null, temp:null, vista:null, d:[], ind_:{}, geo:null};
+const H = {series:{}, ccl:[], mon:"ARS", ind:"merval", tipo:"linea", per:"A", rango:"TODO", log:true, vista:null, d:[], geo:null};
 const NOM = {merval:"MSCI Merval", rofex20:"Rofex 20"};
 const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-const COL = {sma20:"#f2c94c", sma50:"#56ccf2", sma200:"#bb6bd9", ema9:"#f2994a", ema21:"#6fcf97"};
-const NOMOV = {sma20:"SMA 20", sma50:"SMA 50", sma200:"SMA 200", ema9:"EMA 9", ema21:"EMA 21"};
-const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 const fF = s => { const [y,m,d] = s.split("-"); return `${d}/${m}/${y}`; };
 const dec = v => Math.abs(v)<10 ? 2 : Math.abs(v)<1000 ? 1 : 0;
 
@@ -602,24 +584,12 @@ function agrupar(d, per){
   }
   if(cur) out.push(cur); return out;
 }
-// ---- indicadores
-function sma(v,n){ const o=Array(v.length).fill(null); let s=0; for(let i=0;i<v.length;i++){ s+=v[i]; if(i>=n) s-=v[i-n]; if(i>=n-1) o[i]=s/n; } return o; }
-function ema(v,n){ const o=Array(v.length).fill(null), k=2/(n+1); let e=null;
-  for(let i=0;i<v.length;i++){ if(v[i]==null) continue; if(e==null){ if(i>=n-1 && v.slice(i-n+1,i+1).every(x=>x!=null)){ e=v.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n; o[i]=e; } continue; } e=v[i]*k+e*(1-k); o[i]=e; } return o; }
-function rsi(v,n=14){ const o=Array(v.length).fill(null); let g=0,p=0;
-  for(let i=1;i<v.length;i++){ const d=v[i]-v[i-1], up=Math.max(d,0), dn=Math.max(-d,0);
-    if(i<=n){ g+=up; p+=dn; if(i===n){ g/=n; p/=n; o[i]=p===0?100:100-100/(1+g/p); } }
-    else { g=(g*(n-1)+up)/n; p=(p*(n-1)+dn)/n; o[i]=p===0?100:100-100/(1+g/p); } } return o; }
-function macd(v){ const e12=ema(v,12), e26=ema(v,26); const m=v.map((_,i)=>e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null);
-  const sig=ema(m,9); return {m, sig, hist:m.map((x,i)=>x!=null&&sig[i]!=null?x-sig[i]:null)}; }
 
 // ---- datos + vista
 function prepararHist(resetVista){
   const per = periodo();
   const base = H.mon==="USD" ? aUSD(H.series[H.ind]||[]) : (H.series[H.ind]||[]);
   H.d = agrupar(base, per);
-  const c = H.d.map(p=>p.c);
-  H.ind_ = {sma20:sma(c,20), sma50:sma(c,50), sma200:sma(c,200), ema9:ema(c,9), ema21:ema(c,21), rsi:rsi(c), macd:macd(c)};
   if(resetVista || !H.vista || H.vista.n!==H.d.length) vistaRango();
   dibujarHist();
 }
@@ -634,9 +604,6 @@ function vistaRango(){
   }
   H.vista={i0, i1:n-1, n};
 }
-function claveDib(){ return `dib-${H.ind}-${H.mon}`; }
-function leerDib(){ try{ return JSON.parse(localStorage.getItem(claveDib())||"[]"); }catch(e){ return H._dib?.[claveDib()]||[]; } }
-function guardarDib(arr){ try{ localStorage.setItem(claveDib(), JSON.stringify(arr)); }catch(e){ H._dib={...(H._dib||{}), [claveDib()]:arr}; } }
 
 // ---- dibujo
 function dibujarHist(){
@@ -649,7 +616,7 @@ function dibujarHist(){
   // escala Y con lo visible (precio + medias activas)
   let lo0=Infinity, hi0=-Infinity;
   for(let i=i0;i<=i1;i++){ const p=d[i]; lo0=Math.min(lo0, velas?p.l:p.c); hi0=Math.max(hi0, velas?p.h:p.c);
-    for(const k of H.ov){ const v=H.ind_[k][i]; if(v!=null){ lo0=Math.min(lo0,v); hi0=Math.max(hi0,v); } } }
+  }
   const tr=v=>H.log?Math.log(v):v, itr=u=>H.log?Math.exp(u):u;
   let lo=tr(lo0), hi=tr(hi0); const pad=(hi-lo)*0.07||Math.abs(hi)*0.01||1; lo-=pad; hi+=pad;
   const Y=v=>pt+(hi-tr(v))/(hi-lo)*(Hh-pt-pb), Yinv=y=>itr(hi-(y-pt)/(Hh-pt-pb)*(hi-lo));
@@ -667,24 +634,18 @@ function dibujarHist(){
   if(velas){
     const bw=Math.max(1,cw*0.68);
     for(let i=i0;i<=i1;i++){ const p=d[i], x=X(i), up=p.c>=p.o, col=up?"#2fbf71":"#f0524f", y1=Y(Math.max(p.o,p.c)), y2=Y(Math.min(p.o,p.c));
-      cuerpo+=`<line x1="${x}" x2="${x}" y1="${Y(p.h)}" y2="${Y(p.l)}" stroke="${col}"/><rect x="${x-bw/2}" y="${y1}" width="${bw}" height="${Math.max(1,y2-y1)}" fill="${up&&bw>3?'none':col}" stroke="${col}"/>`; }
+      cuerpo+=`<line x1="${x}" x2="${x}" y1="${Y(p.h)}" y2="${Y(p.l)}" stroke="${col}"/><rect x="${x-bw/2}" y="${y1}" width="${bw}" height="${Math.max(1,y2-y1)}" fill="${col}" stroke="${col}"/>`; }
   } else {
     const linea=(a,b,col)=>{ const pts=[]; for(let i=a;i<=b;i++) pts.push(X(i).toFixed(1)+","+Y(d[i].c).toFixed(1)); return pts.length>1?`<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>`:""; };
     if(H.ind==="merval"){ const iT=d.findIndex(p=>p.msci);
       if(iT<0||iT>i1) cuerpo=linea(i0,i1,"#5b8def"); else if(iT<=i0) cuerpo=linea(i0,i1,"#d6a84b"); else cuerpo=linea(i0,iT,"#5b8def")+linea(iT,i1,"#d6a84b"); }
     else cuerpo=linea(i0,i1,"#5b8def");
   }
-  // medias
-  let medias="";
-  for(const k of H.ov){ const a=H.ind_[k]; const pts=[]; for(let i=i0;i<=i1;i++) if(a[i]!=null) pts.push(X(i).toFixed(1)+","+Y(a[i]).toFixed(1));
-    if(pts.length>1) medias+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${COL[k]}" stroke-width="1.3" opacity=".95"/>`; }
   svg.innerHTML = `<defs><clipPath id="hclip"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${Hh-pt-pb}"/></clipPath></defs>`
-    + g + `<g clip-path="url(#hclip)">${cuerpo}${medias}<g id="hdib">${svgDibujos()}</g></g>`
+    + g + `<g clip-path="url(#hclip)">${cuerpo}</g>`
     + `<line id="hx" y1="${pt}" y2="${Hh-pb}" stroke="#8b97a6" opacity="0"/><line id="hy" x1="${pl}" x2="${W-pr}" stroke="#8b97a6" stroke-dasharray="2 3" opacity="0"/>`
     + `<rect id="hytag" width="${pr-4}" height="18" rx="3" fill="#2a3442" opacity="0"/><text id="hytxt" fill="#e6edf3" opacity="0"></text>`;
-  // paneles
-  panel("rsi", d, i0, i1, X, W, pl, pr);
-  panel("macd", d, i0, i1, X, W, pl, pr);
+  dibujarNav();
   // textos
   const PER={D:"diarias",S:"semanales",M:"mensuales"}[per];
   document.getElementById("htit").textContent = `Histórico ${NOM[H.ind]}` + (H.mon==="USD"?" en dólares (CCL GGAL)":"") + (velas?` · velas ${PER}`:"");
@@ -696,17 +657,74 @@ function dibujarHist(){
   if(velas) ley+=`<span><i style="background:#2fbf71"></i>Sube</span><span><i style="background:#f0524f"></i>Baja</span><span>Antes de ${H.ind==="merval"?"2021":"12/2026"}, velas armadas solo con cierres diarios (sin mechas)</span>`;
   else if(H.ind==="merval") ley+=`<span><i style="background:#5b8def"></i>S&amp;P Merval reescalado (cierre 16/10/2026 = 100.000)</span><span><i style="background:#d6a84b"></i>MSCI Merval (desde 19/10/2026)</span>`;
   else ley+=`<span><i style="background:#5b8def"></i>Rofex 20 (serie oficial de A3 Mercados; base ajustada en 10/2023)</span>`;
-  for(const k of H.ov) ley+=`<span><i style="background:${COL[k]}"></i>${NOMOV[k]}</span>`;
   document.getElementById("hley").innerHTML=ley;
-  document.querySelectorAll("#hat button[data-ov]").forEach(x=>{ x.classList.toggle("on",H.ov.has(x.dataset.ov)); x.style.borderBottomColor = H.ov.has(x.dataset.ov)?COL[x.dataset.ov]:""; });
-  document.querySelectorAll("#hat button[data-os]").forEach(x=>x.classList.toggle("on",H.os.has(x.dataset.os)));
-  document.querySelectorAll("#hat button[data-tool]").forEach(x=>x.classList.toggle("on",H.tool===x.dataset.tool));
-  document.getElementById("hayuda").textContent = H.tool==="h" ? "Clic en el precio donde querés la línea · Esc para cancelar"
-    : H.tool==="t" ? (H.temp?"Clic en el segundo punto":"Clic en el primer punto de la tendencia") + " · Esc para cancelar"
-    : H.tool==="f" ? (H.temp?"Clic en el otro extremo":"Clic en un extremo (máximo o mínimo)") + " · Esc para cancelar"
-    : "Ruedita: zoom · Arrastrar: mover · Doble clic: restablecer";
-  document.getElementById("hchart").style.cursor = H.tool ? "crosshair" : "grab";
+  document.getElementById("hayuda").textContent = "Ruedita o + / −: zoom · Arrastrar: mover · Doble clic: restablecer · Abajo: elegí el período";
+  document.getElementById("hchart").style.cursor = "grab";
 }
+// ---- zoom: fija la ventana visible [a,b] dentro de los datos
+const MIN_VELAS = 8;
+function fijarVista(a, b){
+  const n=H.d.length; if(!n) return;
+  let ancho=Math.max(Math.min(MIN_VELAS,n), Math.min(n, Math.round(b-a+1)));
+  a=Math.round(a); a=Math.max(0, Math.min(n-ancho, a));
+  H.vista={...H.vista, i0:a, i1:a+ancho-1};
+}
+function zoomEn(centro, factor){  // centro: índice que queda quieto en pantalla
+  if(!H.vista) return; const {i0,i1}=H.vista, ancho=i1-i0+1;
+  const nuevo=ancho*factor, k=(centro-i0)/ancho;
+  fijarVista(centro-k*nuevo, centro-k*nuevo+nuevo-1);
+}
+// ---- navegador: toda la serie abajo, con la ventana visible para arrastrar
+function dibujarNav(){
+  const svg=document.getElementById("hnav"), d=H.d; if(!svg) return;
+  if(!H.vista || d.length<2){ svg.innerHTML=""; return; }
+  const W=Math.round(svg.getBoundingClientRect().width)||1200, Hn=58, pl=8, pr=82, pt=4, pb=16, n=d.length;
+  svg.setAttribute("viewBox",`0 0 ${W} ${Hn}`);
+  const tr=v=>H.log?Math.log(v):v; let lo=Infinity, hi=-Infinity;
+  for(const p of d){ lo=Math.min(lo,tr(p.c)); hi=Math.max(hi,tr(p.c)); }
+  const X=i=>pl+i/(n-1)*(W-pl-pr), Y=v=>pt+(hi-tr(v))/((hi-lo)||1)*(Hn-pt-pb);
+  const paso=Math.max(1,Math.floor(n/600)); let pts=[]; for(let i=0;i<n;i+=paso) pts.push(X(i).toFixed(1)+","+Y(d[i].c).toFixed(1));
+  pts.push(X(n-1).toFixed(1)+","+Y(d[n-1].c).toFixed(1));
+  const {i0,i1}=H.vista, xa=X(i0), xb=X(i1);
+  let anios=""; let ultX=-1e9;
+  for(let i=1;i<n;i++){ const a=new Date(d[i-1].t).getFullYear(), b=new Date(d[i].t).getFullYear();
+    if(a!==b){ const x=X(i); if(x-ultX>40){ anios+=`<text x="${x}" y="${Hn-3}" text-anchor="middle">${b}</text>`; ultX=x; } } }
+  H.nav={W,pl,pr,n,X};
+  svg.innerHTML = `<rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${Hn-pt-pb}" rx="4" fill="#1b222c"/>`
+    + `<polyline points="${pts.join(" ")}" fill="none" stroke="#5b8def" stroke-width="1.1" opacity=".8"/>`
+    + `<rect x="${pl}" y="${pt}" width="${Math.max(0,xa-pl)}" height="${Hn-pt-pb}" fill="#0d1117" opacity=".55"/>`
+    + `<rect x="${xb}" y="${pt}" width="${Math.max(0,W-pr-xb)}" height="${Hn-pt-pb}" fill="#0d1117" opacity=".55"/>`
+    + `<rect id="nwin" x="${xa}" y="${pt}" width="${Math.max(2,xb-xa)}" height="${Hn-pt-pb}" fill="#d6a84b" fill-opacity=".08" stroke="#d6a84b" stroke-opacity=".7" style="cursor:grab"/>`
+    + `<rect x="${xa-3}" y="${pt+(Hn-pt-pb)/2-9}" width="6" height="18" rx="2" fill="#d6a84b" style="cursor:ew-resize"/>`
+    + `<rect x="${xb-3}" y="${pt+(Hn-pt-pb)/2-9}" width="6" height="18" rx="2" fill="#d6a84b" style="cursor:ew-resize"/>` + anios;
+}
+(function(){
+  const svg=document.getElementById("hnav"); let ar=null;
+  const idx=ev=>{ const r=svg.getBoundingClientRect(), N=H.nav, x=(ev.clientX-r.left)/r.width*N.W; return (x-N.pl)/(N.W-N.pl-N.pr)*(N.n-1); };
+  svg.addEventListener("pointerdown", ev=>{
+    if(!H.vista || !H.nav) return; ev.preventDefault(); svg.setPointerCapture(ev.pointerId);
+    const i=idx(ev), {i0,i1}=H.vista, tol=(H.nav.n-1)*8/(H.nav.W-H.nav.pl-H.nav.pr);
+    if(Math.abs(i-i0)<=tol) ar={modo:"izq"}; else if(Math.abs(i-i1)<=tol) ar={modo:"der"};
+    else if(i>i0 && i<i1) ar={modo:"mover", i, i0, i1};
+    else { const ancho=i1-i0; fijarVista(i-ancho/2, i+ancho/2); ar={modo:"mover", i, i0:H.vista.i0, i1:H.vista.i1}; dibujarHist(); }
+  });
+  svg.addEventListener("pointermove", ev=>{
+    if(!ar) return; const i=idx(ev), {i0,i1}=H.vista;
+    if(ar.modo==="izq") fijarVista(Math.min(i, i1-MIN_VELAS+1), i1);
+    else if(ar.modo==="der") fijarVista(i0, Math.max(i, i0+MIN_VELAS-1));
+    else { const di=i-ar.i; fijarVista(ar.i0+di, ar.i1+di); }
+    dibujarHist();
+  });
+  const fin=()=>{ ar=null; }; svg.addEventListener("pointerup", fin); svg.addEventListener("pointercancel", fin);
+  svg.addEventListener("dblclick", ()=>{ vistaRango(); dibujarHist(); });
+})();
+document.getElementById("hzoom").addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b || !H.vista) return;
+  const {i0,i1}=H.vista, c=i1;   // acercar/alejar dejando fijo el último dato visible
+  if(b.dataset.z==="in") zoomEn(c, 1/1.6); else if(b.dataset.z==="out") zoomEn(c, 1.6); else vistaRango();
+  dibujarHist();
+});
+document.getElementById("hzoom").addEventListener("dblclick", e=>e.stopPropagation());
 function ejeX(d,i0,i1,X,y1,y2,yt){
   const t0=d[i0].t, t1=d[i1].t, span=(t1-t0)/864e5; let g=""; const marcas=[];
   for(let i=Math.max(i0,1);i<=i1;i++){ const a=new Date(d[i-1].t), b=new Date(d[i].t);
@@ -718,48 +736,6 @@ function ejeX(d,i0,i1,X,y1,y2,yt){
     g+=`<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="#1d2530"/><text x="${x}" y="${yt}" text-anchor="middle">${txt}</text>`; }
   return g;
 }
-function panel(tipo, d, i0, i1, X, W, pl, pr){
-  const svg=document.getElementById(tipo==="rsi"?"hrsi":"hmacd");
-  if(!H.os.has(tipo)){ svg.style.display="none"; svg.innerHTML=""; return; }
-  svg.style.display="block";
-  const Hh=110, pt=16, pb=6; svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);
-  let g=`<line x1="${pl}" x2="${W-pr}" y1="0.5" y2="0.5" stroke="#262f3b"/>`, cuerpo="";
-  if(tipo==="rsi"){
-    const a=H.ind_.rsi, Y=v=>pt+(100-v)/100*(Hh-pt-pb);
-    for(const v of [30,50,70]) g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===50?'#1d2530':'#3a4656'}" stroke-dasharray="${v===50?'':'4 4'}"/><text x="${W-pr+8}" y="${Y(v)+4}">${v}</text>`;
-    g+=`<rect x="${pl}" y="${Y(70)}" width="${W-pl-pr}" height="${Y(30)-Y(70)}" fill="#8b5cf6" opacity=".06"/>`;
-    const pts=[]; for(let i=i0;i<=i1;i++) if(a[i]!=null) pts.push(X(i).toFixed(1)+","+Y(a[i]).toFixed(1));
-    if(pts.length>1) cuerpo=`<polyline points="${pts.join(" ")}" fill="none" stroke="#a78bfa" stroke-width="1.4"/>`;
-    const u=a[i1]; g+=`<text x="${pl+4}" y="12" style="fill:#a78bfa">RSI 14${u!=null?" · "+fmt(u,1):""}</text>`;
-  } else {
-    const {m,sig,hist}=H.ind_.macd; let lo=0, hi=0;
-    for(let i=i0;i<=i1;i++) for(const v of [m[i],sig[i],hist[i]]) if(v!=null){ lo=Math.min(lo,v); hi=Math.max(hi,v); }
-    if(hi===lo){ hi=1; lo=-1; } const pad=(hi-lo)*0.08; lo-=pad; hi+=pad;
-    const Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb), cw=(X(i0+1)-X(i0)), bw=Math.max(1,cw*0.6);
-    g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#3a4656"/><text x="${W-pr+8}" y="${Y(0)+4}">0</text>`;
-    for(let i=i0;i<=i1;i++){ const v=hist[i]; if(v==null) continue; const y=Y(Math.max(v,0)), h=Math.abs(Y(v)-Y(0));
-      cuerpo+=`<rect x="${X(i)-bw/2}" y="${y}" width="${bw}" height="${Math.max(0.5,h)}" fill="${v>=0?'#2fbf71':'#f0524f'}" opacity=".55"/>`; }
-    for(const [arr,col] of [[m,"#56ccf2"],[sig,"#f2994a"]]){ const pts=[]; for(let i=i0;i<=i1;i++) if(arr[i]!=null) pts.push(X(i).toFixed(1)+","+Y(arr[i]).toFixed(1));
-      if(pts.length>1) cuerpo+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="1.3"/>`; }
-    g+=`<text x="${pl+4}" y="12"><tspan style="fill:#8b97a6">MACD 12,26,9</tspan>${m[i1]!=null?` <tspan style="fill:#56ccf2">${fmt(m[i1],dec(m[i1]))}</tspan> <tspan style="fill:#f2994a">${fmt(sig[i1],dec(sig[i1]))}</tspan>`:""}</text>`;
-  }
-  svg.innerHTML = g + cuerpo + `<line class="px" y1="0" y2="${Hh}" stroke="#8b97a6" opacity="0"/>`;
-}
-// ---- dibujos guardados (en tiempo y precio, así acompañan el zoom)
-function idxDeT(t){ const d=H.d; let a=0,b=d.length-1; while(b-a>1){ const m=(a+b)>>1; if(d[m].t<t) a=m; else b=m; } return Math.abs(d[a].t-t)<=Math.abs(d[b].t-t)?a:b; }
-function svgDibujos(extra){
-  const G=H.geo; if(!G) return ""; let s="";
-  const xr=G.W-G.pr, todos=[...leerDib(), ...(extra?[extra]:[])];
-  for(const o of todos){
-    if(o.k==="h"){ const y=G.Y(o.p); s+=`<line x1="${G.pl}" x2="${xr}" y1="${y}" y2="${y}" stroke="#d6a84b" stroke-width="1.2"/><text x="${xr-4}" y="${y-4}" text-anchor="end" style="fill:#d6a84b">${fmt(o.p,dec(o.p))}</text>`; }
-    else if(o.k==="t"){ const x1=G.X(idxDeT(o.t1)), x2=G.X(idxDeT(o.t2)); s+=`<line x1="${x1}" y1="${G.Y(o.p1)}" x2="${x2}" y2="${G.Y(o.p2)}" stroke="#56ccf2" stroke-width="1.5"/><circle cx="${x1}" cy="${G.Y(o.p1)}" r="3" fill="#56ccf2"/><circle cx="${x2}" cy="${G.Y(o.p2)}" r="3" fill="#56ccf2"/>`; }
-    else if(o.k==="f"){ const x1=Math.min(G.X(idxDeT(o.t1)),G.X(idxDeT(o.t2)));
-      for(const r of FIB){ const p = H.log ? Math.exp(Math.log(o.p2)+(Math.log(o.p1)-Math.log(o.p2))*r) : o.p2+(o.p1-o.p2)*r; const y=G.Y(p);
-        s+=`<line x1="${x1}" x2="${xr}" y1="${y}" y2="${y}" stroke="#e879f9" stroke-width="${r===0||r===1?1.3:0.9}" opacity="${r===0.5||r===0.618?1:.75}"/><text x="${x1+4}" y="${y-3}" style="fill:#e879f9">${(r*100).toFixed(1).replace(".",",")}% · ${fmt(p,dec(p))}</text>`; }
-      const ya=G.Y(o.p1), yb=G.Y(o.p2); s+=`<rect x="${x1}" y="${Math.min(ya,yb)}" width="${xr-x1}" height="${Math.abs(yb-ya)}" fill="#e879f9" opacity=".05"/>`; }
-  }
-  return s;
-}
 // ---- interacción
 (function(){
   const svg=document.getElementById("hchart"), wrap=document.getElementById("hwrap");
@@ -769,36 +745,30 @@ function svgDibujos(extra){
     const i=Math.max(G.i0,Math.min(G.i1, Math.floor((x-G.pl)/G.cw)+G.i0)); return {x,y,i,p:G.Yinv(y)}; };
   svg.addEventListener("wheel", ev=>{
     if(!H.vista) return; ev.preventDefault();
-    const G=H.geo, {i}=pos(ev), n=H.d.length, {i0,i1}=H.vista, ancho=i1-i0+1;
-    const f = ev.deltaY>0 ? 1.18 : 1/1.18;
-    let nuevo = Math.round(Math.max(12, Math.min(n, ancho*f)));
-    const k=(i-i0)/ancho; let a=Math.round(i - k*nuevo), b=a+nuevo-1;
-    if(a<0){ b-=a; a=0; } if(b>n-1){ a-=(b-n+1); b=n-1; } a=Math.max(0,a);
-    H.vista={...H.vista,i0:a,i1:b}; redibujar();
+    const G=H.geo, {x}=pos(ev), {i0,i1}=H.vista, ancho=i1-i0+1;
+    if(Math.abs(ev.deltaX) > Math.abs(ev.deltaY)){   // trackpad de costado: mover
+      const di=ev.deltaX/(G.W-G.pl-G.pr)*ancho; fijarVista(i0+di, i1+di); redibujar(); return;
+    }
+    const centro = i0 + Math.max(0, Math.min(1, (x-G.pl)/(G.W-G.pl-G.pr)))*ancho;
+    const f = Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY*(ev.deltaMode===1?0.05:0.0022))));
+    zoomEn(centro, f); redibujar();
   },{passive:false});
-  svg.addEventListener("mousedown", ev=>{ if(H.tool||!H.vista) return; arr={x:ev.clientX, i0:H.vista.i0, i1:H.vista.i1}; svg.style.cursor="grabbing"; });
-  window.addEventListener("mouseup", ()=>{ if(arr){ arr=null; svg.style.cursor=H.tool?"crosshair":"grab"; } });
+  svg.addEventListener("mousedown", ev=>{ if(!H.vista) return; arr={x:ev.clientX, i0:H.vista.i0, i1:H.vista.i1}; svg.style.cursor="grabbing"; });
+  window.addEventListener("mouseup", ()=>{ if(arr){ arr=null; svg.style.cursor="grab"; } });
   window.addEventListener("mousemove", ev=>{
     if(!arr) return; const r=svg.getBoundingClientRect(), G=H.geo;
-    const di=Math.round(-(ev.clientX-arr.x)/r.width*G.W/G.cw), n=H.d.length, ancho=arr.i1-arr.i0;
-    let a=Math.max(0, Math.min(n-1-ancho, arr.i0+di)); H.vista={...H.vista,i0:a,i1:a+ancho}; redibujar();
+    const di=-(ev.clientX-arr.x)/r.width*G.W/G.cw; fijarVista(arr.i0+di, arr.i1+di); redibujar();
   });
   // táctil: un dedo mueve, dos dedos hacen zoom
   let tq=null;
   svg.addEventListener("touchstart", ev=>{ if(!H.vista) return; const t=ev.touches; tq={x:t[0].clientX, d: t.length>1?Math.abs(t[0].clientX-t[1].clientX):null, i0:H.vista.i0, i1:H.vista.i1}; },{passive:true});
-  svg.addEventListener("touchmove", ev=>{ if(!tq||H.tool) return; ev.preventDefault(); const t=ev.touches, r=svg.getBoundingClientRect(), G=H.geo, n=H.d.length;
-    if(t.length>1 && tq.d){ const dd=Math.abs(t[0].clientX-t[1].clientX), ancho=tq.i1-tq.i0+1, nuevo=Math.round(Math.max(12,Math.min(n,ancho*tq.d/dd))), c=(tq.i0+tq.i1)/2;
-      let a=Math.round(c-nuevo/2); a=Math.max(0,Math.min(n-nuevo,a)); H.vista={...H.vista,i0:a,i1:a+nuevo-1}; }
-    else { const di=Math.round(-(t[0].clientX-tq.x)/r.width*G.W/G.cw), ancho=tq.i1-tq.i0; let a=Math.max(0,Math.min(n-1-ancho,tq.i0+di)); H.vista={...H.vista,i0:a,i1:a+ancho}; }
+  svg.addEventListener("touchmove", ev=>{ if(!tq) return; ev.preventDefault(); const t=ev.touches, r=svg.getBoundingClientRect(), G=H.geo, n=H.d.length;
+    if(t.length>1 && tq.d){ const dd=Math.abs(t[0].clientX-t[1].clientX)||1, ancho=tq.i1-tq.i0+1, nuevo=ancho*tq.d/dd;
+      const xm=((t[0].clientX+t[1].clientX)/2-r.left)/r.width*G.W, k=Math.max(0,Math.min(1,(xm-G.pl)/(G.W-G.pl-G.pr))), c=tq.i0+k*ancho;
+      fijarVista(c-k*nuevo, c-k*nuevo+nuevo-1); }
+    else if(!tq.d){ const di=-(t[0].clientX-tq.x)/r.width*G.W/G.cw; fijarVista(tq.i0+di, tq.i1+di); }
     redibujar(); },{passive:false});
   svg.addEventListener("dblclick", ()=>{ vistaRango(); dibujarHist(); });
-  svg.addEventListener("click", ev=>{
-    if(!H.tool) return; const {i,p}=pos(ev), t=H.d[i].t;
-    if(H.tool==="h"){ guardarDib([...leerDib(), {k:"h", p}]); H.tool=null; }
-    else if(!H.temp){ H.temp={t,p}; }
-    else { guardarDib([...leerDib(), {k:H.tool, t1:H.temp.t, p1:H.temp.p, t2:t, p2:p}]); H.temp=null; H.tool=null; }
-    dibujarHist();
-  });
   // cursor en cruz + tooltip
   const tip=document.getElementById("htip");
   svg.addEventListener("mousemove", ev=>{
@@ -808,24 +778,17 @@ function svgDibujos(extra){
     s("#hy").setAttribute("y1",y); s("#hy").setAttribute("y2",y); s("#hy").setAttribute("opacity",.5);
     s("#hytag").setAttribute("x",G.W-G.pr+2); s("#hytag").setAttribute("y",y-9); s("#hytag").setAttribute("opacity",1);
     s("#hytxt").setAttribute("x",G.W-G.pr+7); s("#hytxt").setAttribute("y",y+4); s("#hytxt").setAttribute("opacity",1); s("#hytxt").textContent=fmt(precio,dec(precio));
-    document.querySelectorAll(".hpane .px").forEach(l=>{ l.setAttribute("x1",X); l.setAttribute("x2",X); l.setAttribute("opacity",.5); });
-    if(H.tool && H.tool!=="h" && H.temp){
-      s("#hdib").innerHTML = svgDibujos({k:H.tool, t1:H.temp.t, p1:H.temp.p, t2:q.t, p2:precio});
-    } else if(H.tool==="h"){ s("#hdib").innerHTML = svgDibujos({k:"h", p:precio}); }
     const velas=H.tipo==="velas", per=periodo();
     const fecha = per!=="D" ? `${fF(q.f)} – ${fF(q.f2||q.f)}` : fF(q.f);
     const cab = H.ind==="merval" ? (q.msci?"MSCI Merval":"S&P Merval") : "Rofex 20";
-    let extra=""; for(const k of H.ov){ const v=H.ind_[k][i]; if(v!=null) extra+=`<br><span style="color:${COL[k]}">${NOMOV[k]}</span> ${fmt(v,dec(v))}`; }
-    if(H.os.has("rsi") && H.ind_.rsi[i]!=null) extra+=`<br><span style="color:#a78bfa">RSI</span> ${fmt(H.ind_.rsi[i],1)}`;
-    if(H.os.has("macd") && H.ind_.macd.m[i]!=null) extra+=`<br><span style="color:#56ccf2">MACD</span> ${fmt(H.ind_.macd.m[i],dec(H.ind_.macd.m[i]))} · <span style="color:#f2994a">señal</span> ${fmt(H.ind_.macd.sig[i],dec(H.ind_.macd.sig[i]))}`;
+    const extra="";
     tip.innerHTML = (velas ? `${fecha} · ${cab}<b>${fmt(q.c)}</b>A ${fmt(q.o)} · Máx ${fmt(q.h)} · Mín ${fmt(q.l)}` : `${fecha} · ${cab}<b>${fmt(q.c)}</b>`) + extra;
     tip.style.display="block";
     const r=svg.getBoundingClientRect(), px=X/G.W*r.width;
     tip.style.left = (px > r.width*0.6 ? px-tip.offsetWidth-14 : px+14)+"px"; tip.style.top = "8px";
   });
   svg.addEventListener("mouseleave", ()=>{ tip.style.display="none"; ["#hx","#hy","#hytag","#hytxt"].forEach(k=>svg.querySelector(k)?.setAttribute("opacity",0));
-    document.querySelectorAll(".hpane .px").forEach(l=>l.setAttribute("opacity",0)); if(H.tool) svg.querySelector("#hdib").innerHTML=svgDibujos(); });
-  window.addEventListener("keydown", ev=>{ if(ev.key==="Escape" && H.tool){ H.tool=null; H.temp=null; dibujarHist(); } });
+  });
   window.addEventListener("resize", redibujar);
 })();
 document.getElementById("hctrl").addEventListener("click", e=>{
@@ -837,15 +800,6 @@ document.getElementById("hctrl").addEventListener("click", e=>{
   else if(b.dataset.t){ H.tipo=b.dataset.t; grupo("data-t"); prepararHist(true); }
   else if(b.dataset.p){ H.per=b.dataset.p; grupo("data-p"); prepararHist(true); }
   else if(b.dataset.r){ H.rango=b.dataset.r; grupo("data-r"); prepararHist(true); }
-});
-document.getElementById("hat").addEventListener("click", e=>{
-  const b=e.target.closest("button"); if(!b) return;
-  if(b.dataset.ov){ H.ov.has(b.dataset.ov)?H.ov.delete(b.dataset.ov):H.ov.add(b.dataset.ov); }
-  else if(b.dataset.os){ H.os.has(b.dataset.os)?H.os.delete(b.dataset.os):H.os.add(b.dataset.os); }
-  else if(b.dataset.tool){ H.tool = H.tool===b.dataset.tool ? null : b.dataset.tool; H.temp=null; }
-  else if(b.id==="hborrar"){ guardarDib([]); }
-  else if(b.id==="hreset"){ vistaRango(); }
-  dibujarHist();
 });
 cargarHist(); setInterval(cargarHist, 300000);
 
