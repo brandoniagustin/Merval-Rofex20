@@ -112,6 +112,9 @@
   .nitem:hover .ntit{color:var(--acc)}
   .ntk{font-size:11.5px;font-weight:700;letter-spacing:.4px;color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 0;text-align:center}
   .ntit{font-size:14px;line-height:1.35}
+  .ntit .rec{font-size:10px;font-weight:700;color:#0b1220;background:var(--acc);border-radius:3px;padding:0 5px;margin-right:6px;vertical-align:1px}
+  .nfil button.rec{border-color:#d6a84b88;color:var(--acc)}
+  .nfil button.rec.on{background:var(--acc);color:#0b1220}
   .ntit .pdf{font-size:10px;font-weight:700;color:var(--acc);border:1px solid #d6a84b55;border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:1px}
   .nmeta{font-size:12px;color:var(--mut);white-space:nowrap;text-align:right}
   .nvacio{color:var(--mut);font-size:13px;padding:14px 4px}
@@ -691,19 +694,25 @@ function pintarNoticias(){
   const lista=document.getElementById("nlista"), fil=document.getElementById("nfil"), mas=document.getElementById("nmas");
   const todas = (N.datos && N.datos[N.tipo]) || [];
   const tks = [...new Set(todas.map(n=>n.ticker))].sort();
-  if(N.tk!=="TODAS" && !tks.includes(N.tk)) N.tk="TODAS";
-  fil.innerHTML = ["TODAS",...tks].map(t=>`<button data-tk="${t}" class="${t===N.tk?'on':''}">${t==="TODAS"?"Todas":t}</button>`).join("");
-  const vis = todas.filter(n=>N.tk==="TODAS"||n.ticker===N.tk);
+  const hayRec = N.tipo==="hechos" && todas.some(n=>n.recompra);
+  if(N.tk!=="TODAS" && !(N.tk==="RECOMPRAS" && hayRec) && !tks.includes(N.tk)) N.tk="TODAS";
+  fil.innerHTML = ["TODAS",...(hayRec?["RECOMPRAS"]:[]),...tks].map(t=>`<button data-tk="${t}" class="${t===N.tk?'on':''}${t==="RECOMPRAS"?' rec':''}">${t==="TODAS"?"Todas":t==="RECOMPRAS"?"Recompras":t}</button>`).join("");
+  const vis = todas.filter(n=>N.tk==="TODAS"||(N.tk==="RECOMPRAS"?n.recompra:n.ticker===N.tk));
   lista.innerHTML = vis.length ? vis.slice(0,N.ver).map(n=>{
-    const pdf = N.tipo==="hechos" ? '<span class="pdf">Ver en BYMA ↗</span>' : "";
-    if (N.tipo==="hechos") n = {...n, url: "https://open.bymadata.com.ar/#/issuers-negociable-securities-information"};
+    let pdf = "", tip = "";
+    if (N.tipo==="hechos") {
+      const directo = /^data\/hr\//.test(n.url||""), cnv = /cnv\.gov\.ar/i.test(n.url||"");
+      pdf = `<span class="pdf">${directo ? "PDF ↗" : cnv ? "Hechos de "+n.ticker+" en CNV ↗" : "Ver en BYMA ↗"}</span>`;
+      tip = directo ? ' title="Abre el documento publicado en BYMA"'
+          : cnv ? ` title="El PDF todavía se está publicando: mientras tanto abre la página de la CNV de ${n.ticker}, filtrada por hechos relevantes"` : "";
+    }
     const meta = N.tipo==="hechos" ? hace(n.fecha) : `${esc(n.fuente)} · ${hace(n.fecha)}`;
     return n.url
-      ? `<a class="nitem" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"${N.tipo==="hechos"?' title="Abre el listado oficial de BYMA: buscá la especie y descargá el PDF"':''}><span class="ntk">${n.ticker}</span><span class="ntit">${esc(n.titulo)}${pdf}</span><span class="nmeta">${meta}</span></a>`
+      ? `<a class="nitem" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"${tip}><span class="ntk">${n.ticker}</span><span class="ntit">${n.recompra&&N.tipo==="hechos"?'<span class="rec">RECOMPRA</span>':''}${esc(n.titulo)}${pdf}</span><span class="nmeta">${meta}</span></a>`
       : `<div class="nitem"><span class="ntk">${n.ticker}</span><span class="ntit">${esc(n.titulo)}</span><span class="nmeta">${meta}</span></div>`;
-  }).join("") : `<div class="nvacio">Sin ${N.tipo==="hechos"?"hechos relevantes":"titulares"} en los últimos 7 días${N.tk!=="TODAS"?" para "+N.tk:""}.</div>`;
+  }).join("") : `<div class="nvacio">Sin ${N.tipo==="hechos"?"hechos relevantes":"titulares"} en los últimos ${N.tipo==="hechos"?30:7} días${N.tk==="RECOMPRAS"?" de recompras":N.tk!=="TODAS"?" para "+N.tk:""}.</div>`;
   mas.style.display = vis.length>N.ver ? "inline-block" : "none";
-  document.getElementById("nnota").textContent = N.tipo==="hechos" ? "BYMA no permite enlazar sus PDF desde otros sitios: el link abre su listado oficial de hechos relevantes, donde podés filtrar por especie y descargar el documento." : "";
+  document.getElementById("nnota").textContent = N.tipo==="hechos" ? "Fuente: BYMA, últimos 30 días. Cada link abre el PDF del documento. Los más nuevos pueden tardar unos minutos en tener su PDF: mientras tanto el link lleva a la página de la empresa en la CNV." : "";
 }
 async function cargarNoticias(){
   try{ N.datos = await fetch("data/noticias.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null); }catch(e){}
