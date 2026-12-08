@@ -47,6 +47,38 @@ EMPRESAS = {
     "TRAN": "Transener", "TXAR": "Ternium Argentina", "VALO": "Banco de Valores", "YPFD": "YPF",
 }
 
+# Prensa: qué se busca en Google News y qué tiene que decir el TÍTULO para quedarse
+# (si el título no nombra a la empresa, la nota es de otro tema: riesgo país, recitales, etc.)
+PRENSA = {
+    "ALUA": ('Aluar', r"\baluar\b"),
+    "BBAR": ('"BBVA Argentina" OR "Banco BBVA" OR BBAR', r"\bbbva\b|\bbbar\b"),
+    "BMA": ('"Banco Macro" OR "acciones de Macro"', r"\bmacro\b|\bbma\b"),
+    "BYMA": ('"Bolsas y Mercados Argentinos" OR "acciones de BYMA"', r"\bbyma\b|bolsas y mercados argentinos"),
+    "CEPU": ('"Central Puerto"', r"central puerto|\bcepu\b"),
+    "COME": ('"Sociedad Comercial del Plata"', r"comercial del plata|\bscp\b"),
+    "CRES": ('Cresud', r"\bcresud\b"),
+    "ECOG": ('Ecogas', r"\becogas\b"),
+    "EDN": ('Edenor', r"\bedenor\b"),
+    "GGAL": ('"Grupo Galicia" OR "Grupo Financiero Galicia" OR "Banco Galicia" OR GGAL', r"\bgalicia\b|\bggal\b"),
+    "LOMA": ('"Loma Negra"', r"loma negra"),
+    "METR": ('Metrogas', r"\bmetrogas\b"),
+    "PAMP": ('"Pampa Energía"', r"pampa energ"),
+    "SUPV": ('Supervielle', r"\bsupervielle\b|\bsupv\b"),
+    "TECO2": ('"Telecom Argentina" OR "acciones de Telecom"', r"\btelecom\b"),
+    "TGNO4": ('"Transportadora de Gas del Norte" OR TGN', r"gas del norte|\btgn\b"),
+    "TGSU2": ('"Transportadora de Gas del Sur" OR TGS', r"gas del sur|\btgs\b"),
+    "TRAN": ('Transener', r"\btransener\b"),
+    "TXAR": ('"Ternium Argentina" OR Ternium', r"\bternium\b"),
+    "VALO": ('"Banco de Valores" OR "Grupo Valores"', r"banco de valores|grupo valores|\bvalo\b"),
+    "YPFD": ('YPF', r"\bypf\b"),
+}
+# notas promocionadas o ajenas al mercado: se descartan
+PROMO = re.compile(
+    r"descuentos?\b|% off|cuotas sin inter|reintegro|\bpromo|beneficios? (con|para|exclusivo)|cashback|black friday|hot ?sale|cyber ?monday|"
+    r"sorteo|(comprar|venta de|precio de) (las )?entradas|entradas para|preventa|recital|concierto|\bshows?\b|festival|luis miguel|"
+    r"ca[ií]do hoy|mapa de reportes|seasonal returns|rendimiento de precio|hor[oó]scopo|receta", re.I)
+NO_LATINO = re.compile(r"[\u0400-\u04ff\u0600-\u06ff\u3040-\u30ff\u4e00-\u9fff]")
+
 # CUIT de cada emisora según el buscador de la CNV
 CUIT = {
     "ALUA": "30522780606", "BBAR": "30500003193", "BMA": "30500010084", "BYMA": "30715471953",
@@ -174,7 +206,8 @@ def limpiar_pdfs(hechos, data_dir):
 
 
 def prensa(ticker, nombre, desde):
-    q = quote(f'"{nombre}" when:{DIAS}d')
+    consulta, en_titulo = PRENSA.get(ticker, (f'"{nombre}"', re.escape(nombre)))
+    q = quote(f'({consulta}) when:{DIAS}d')
     url = f"https://news.google.com/rss/search?q={q}&hl=es-419&gl=AR&ceid=AR:es-419"
     r = requests.get(url, headers=UA, timeout=20)
     r.raise_for_status()
@@ -184,6 +217,8 @@ def prensa(ticker, nombre, desde):
         fuente = (it.findtext("source") or "").strip()
         if fuente and titulo.endswith(" - " + fuente):
             titulo = titulo[: -len(fuente) - 3]
+        if not re.search(en_titulo, titulo, re.I) or PROMO.search(titulo) or NO_LATINO.search(titulo):
+            continue
         try:
             f = parsedate_to_datetime(it.findtext("pubDate")).astimezone(ART)
         except Exception:
