@@ -2,8 +2,13 @@ name: Índices MSCI Merval y Rofex 20
 
 on:
   schedule:
-    - cron: "50 13 * * 1-5"   # 10:50 hora Argentina: tanda de la mañana (hasta 14:30)
-    - cron: "20 17 * * 1-5"   # 14:20 hora Argentina: tanda de la tarde (hasta 17:35)
+    # GitHub suele demorar los arranques programados (ayer, casi una hora), así que hay
+    # varios avisos: el primero que llega arranca y los demás esperan y terminan enseguida.
+    - cron: "5 13 * * 1-5"    # 10:05 hora Argentina (el mercado abre 10:30; tanda hasta 14:30)
+    - cron: "20 13 * * 1-5"   # 10:20
+    - cron: "35 13 * * 1-5"   # 10:35
+    - cron: "20 17 * * 1-5"   # 14:20: tanda de la tarde (hasta 17:35)
+    - cron: "35 17 * * 1-5"   # 14:35
   workflow_dispatch:
 
 permissions:
@@ -16,7 +21,7 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
