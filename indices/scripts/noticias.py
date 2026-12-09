@@ -28,7 +28,7 @@ BYMA = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/"
 # Página de la CNV de cada empresa, filtrada por hechos relevantes (formType=HECHOR)
 CNV_EMPRESA = "https://www.cnv.gov.ar/SitioWeb/Empresas/Empresa/{cuit}?formType=HECHOR&fdesde={desde}"
 DIAS_HR = 30
-PDF_POR_VUELTA = 3
+PDF_POR_VUELTA = 1
 PAUSA_PDF = 65        # segundos entre descargas (BYMA corta si se pide más de uno por minuto)
 UA = {"User-Agent": "Mozilla/5.0"}
 CADA_MIN = 30
@@ -176,7 +176,7 @@ def bajar_pdfs(hechos, data_dir, maximo=PDF_POR_VUELTA):
         if i:
             time.sleep(PAUSA_PDF)
         try:
-            r = _req("GET", BYMA + f"sba/download/{h['id']}", timeout=60,
+            r = _req("GET", BYMA + f"sba/download/{h['id']}", timeout=(10, 30),
                      headers={**UA, "Options": "notices-and-events", "Origin": "https://open.bymadata.com.ar"})
         except Exception as e:
             print(f"PDF {h['id']} falló: {e}")
