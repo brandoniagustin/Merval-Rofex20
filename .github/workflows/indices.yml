@@ -7,7 +7,7 @@ on:
     - cron: "5 13 * * 1-5"    # 10:05 hora Argentina (el mercado abre 10:30; tanda hasta 14:30)
     - cron: "20 13 * * 1-5"   # 10:20
     - cron: "35 13 * * 1-5"   # 10:35
-    - cron: "20 17 * * 1-5"   # 14:20: tanda de la tarde (hasta 17:35)
+    - cron: "20 17 * * 1-5"   # 14:20: tanda de la tarde (hasta 18:30; el mercado cierra 18:00 y BYMA publica con ~20 min de demora)
     - cron: "35 17 * * 1-5"   # 14:35
   workflow_dispatch:
 
@@ -34,7 +34,7 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           RAMA="$GITHUB_REF_NAME"   # la rama del repo, se llame como se llame
           hora() { TZ=America/Argentina/Buenos_Aires date +%H:%M; }
-          if [[ "$(hora)" < "14:20" ]]; then HASTA="14:30"; else HASTA="17:35"; fi
+          if [[ "$(hora)" < "14:20" ]]; then HASTA="14:30"; else HASTA="18:30"; fi
           echo "Actualizando hasta las $HASTA"
           while true; do
             # cada vuelta parte de lo último que hay en el repo (incluye archivos subidos a mano)
