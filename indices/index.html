@@ -288,15 +288,15 @@ function ponerEstado(id, tipo, txt, tip, demora){
 }
 function estadoCintas(){
   const act = k => ACT[k] ? ` · ${ACT[k]}` : "";
-  // BYMA: lunes a viernes de 11 a 17 (hora argentina)
+  // BYMA: lunes a viernes de 10:30 a 17 (hora argentina)
   const ar = enZona("America/Argentina/Buenos_Aires"), hoyDatos = FECHA_DATOS === ar.fecha;
   const tipM = "BYMA: datos públicos con ~20 min de demora; el bot los toma cada 10 min (último dato a la hora indicada)";
-  const mAb = ar.dia>=1 && ar.dia<=5 && ar.min>=11*60 && ar.min<17*60 && (hoyDatos || ar.min < 11*60+40);
+  const mAb = ar.dia>=1 && ar.dia<=5 && ar.min>=10*60+30 && ar.min<17*60 && (hoyDatos || ar.min < 11*60+10);
   const ult = k => ACT[k] ? ` Último dato: ${ACT[k]}.` : "";
   ponerEstado("merval", mAb?"ab":"ce", mAb?"Abierto":"Cerrado", "BYMA: datos públicos con ~20 min de demora, que el bot toma cada 10 min."+ult("merval"), mAb?20:null);
   // Nueva York: lunes a viernes de 9:30 a 16 (hora de NY); no contempla feriados de EE.UU.
   const ny = enZona("America/New_York"), nyAb = ny.dia>=1 && ny.dia<=5 && ny.min>=570 && ny.min<960;
-  const tipY = "Yahoo Finance, que el bot toma cada 10 min en días hábiles de 10:50 a 17:35.";
+  const tipY = "Yahoo Finance, que el bot toma cada 10 min en días hábiles de 10:10 a 17:35.";
   ponerEstado("adr", nyAb?"ab":"ce", nyAb?"Abierto":"Cerrado", tipY+" Demora total ~10-20 min."+ult("adr"), nyAb?10:null);
   ponerEstado("int", nyAb?"ab":"ce", nyAb?"Abierto":"Cerrado", tipY+" VIX y Bovespa tienen 15 min de demora en origen: total ~15-25 min."+ult("int"), nyAb?15:null);
   // futuros CME: de domingo 18 h a viernes 17 h (hora de NY), con pausa diaria de 17 a 18
