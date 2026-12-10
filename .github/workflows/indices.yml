@@ -1,18 +1,19 @@
 name: Índices MSCI Merval y Rofex 20
 
+# El bot se mantiene solo: cada corrida dura hasta ~5 h 40 min y, antes de terminar, lanza la
+# siguiente. Así no depende de los horarios programados de GitHub, que suelen llegar con más de
+# una hora de demora. Fuera del horario de mercado la corrida solo espera.
+# Los horarios programados quedan de respaldo, por si la cadena se corta.
 on:
   schedule:
-    # GitHub suele demorar los arranques programados (ayer, casi una hora), así que hay
-    # varios avisos: el primero que llega arranca y los demás esperan y terminan enseguida.
-    - cron: "5 13 * * 1-5"    # 10:05 hora Argentina (el mercado abre 10:30; tanda hasta 14:30)
+    - cron: "5 13 * * 1-5"    # 10:05 hora Argentina
     - cron: "20 13 * * 1-5"   # 10:20
-    - cron: "35 13 * * 1-5"   # 10:35
-    - cron: "20 17 * * 1-5"   # 14:20: tanda de la tarde (hasta 18:30; el mercado cierra 18:00 y BYMA publica con ~20 min de demora)
-    - cron: "35 17 * * 1-5"   # 14:35
+    - cron: "20 17 * * 1-5"   # 14:20
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: indices
@@ -21,31 +22,39 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 270
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install requests
-      - name: Actualizar cada 10 minutos
+      - name: Actualizar cada 10 minutos (de 10:05 a 18:30, días hábiles)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           RAMA="$GITHUB_REF_NAME"   # la rama del repo, se llame como se llame
+          INICIO=$(date +%s); DURA=$((340*60))
           hora() { TZ=America/Argentina/Buenos_Aires date +%H:%M; }
-          if [[ "$(hora)" < "14:20" ]]; then HASTA="14:30"; else HASTA="18:30"; fi
-          echo "Actualizando hasta las $HASTA"
-          while true; do
-            # cada vuelta parte de lo último que hay en el repo (incluye archivos subidos a mano)
-            git fetch -q origin "$RAMA" && git reset -q --hard "origin/$RAMA"
-            python indices/scripts/actualizar_indices.py || echo "Falló esta vuelta, sigo"
-            git add indices/data
-            if ! git diff --cached --quiet; then
-              git commit -q -m "Índices $(TZ=America/Argentina/Buenos_Aires date +'%Y-%m-%d %H:%M')"
-              # si mientras tanto se subió algo al repo (por ejemplo a mano), se suma y se reintenta
-              git push -q origin "HEAD:$RAMA" || { git pull -q --rebase origin "$RAMA" && git push -q origin "HEAD:$RAMA"; } || echo "No pude guardar esta vuelta, sigo"
+          habil() { [[ $(TZ=America/Argentina/Buenos_Aires date +%u) -le 5 ]]; }
+          en_horario() { habil && [[ ! "$(hora)" < "10:05" ]] && [[ "$(hora)" < "18:31" ]]; }
+          while (( $(date +%s) - INICIO < DURA )); do
+            if en_horario; then
+              # cada vuelta parte de lo último que hay en el repo (incluye archivos subidos a mano)
+              git fetch -q origin "$RAMA" && git reset -q --hard "origin/$RAMA"
+              python indices/scripts/actualizar_indices.py || echo "Falló esta vuelta, sigo"
+              git add indices/data
+              if ! git diff --cached --quiet; then
+                git commit -q -m "Índices $(TZ=America/Argentina/Buenos_Aires date +'%Y-%m-%d %H:%M')"
+                # si mientras tanto se subió algo al repo (por ejemplo a mano), se suma y se reintenta
+                git push -q origin "HEAD:$RAMA" || { git pull -q --rebase origin "$RAMA" && git push -q origin "HEAD:$RAMA"; } || echo "No pude guardar esta vuelta, sigo"
+              fi
             fi
-            [[ "$(hora)" < "$HASTA" ]] || break
             sleep $(( 600 - $(date +%s) % 600 ))
           done
+          echo "Fin de esta corrida: lanzo la siguiente"
+      - name: Lanzar la corrida siguiente
+        if: ${{ !cancelled() }}   # si la cancelás a mano, la cadena se corta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run indices.yml --ref "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"
