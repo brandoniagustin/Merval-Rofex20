@@ -60,6 +60,8 @@
   .cinta-tit{display:inline-flex;align-items:center;gap:8px;min-width:150px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
   .cinta-top .cinta{flex:1;min-width:0}
   .cinta-int{margin-top:8px}
+  .mico{display:inline-flex;align-items:center;margin-right:-2px}
+  .mico svg{width:19px;height:19px;display:block}
   .cinta-tit .ico{height:16px;width:auto;flex:none;border-radius:2px}
   .ctx{display:flex;flex-direction:column;gap:3px}
   .cest{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.2px;text-transform:none;color:var(--mut)}
@@ -341,7 +343,7 @@ async function mostrarTip(it, x, y){
   const pista = it.closest(".pista"); if(!pista) return;
   const cinta = pista.id.replace("pista-",""), clave = it.dataset.t;
   tipAct = it;
-  const s = cinta==="24h" ? await intraCripto(clave) : (INTRA && INTRA[cinta] && INTRA[cinta][clave]);
+  const s = cinta==="24h" ? await intraCripto(clave) : (INTRA && INTRA[cinta] && (INTRA[cinta][clave] || INTRA[cinta][Object.keys(CORTO_MAT).find(k=>CORTO_MAT[k]===clave)]));
   if (tipAct !== it) return;
   const tip = document.getElementById("ctip");
   if(!s || !s.v || s.v.length<2){ tip.style.display="none"; return; }
@@ -360,9 +362,10 @@ document.addEventListener("pointerover", e=>{ const it = e.target.closest(".pist
 document.addEventListener("pointerout", e=>{ const it = e.target.closest(".pista .it"); if(it && !it.contains(e.relatedTarget)) ocultarTip(); });
 document.addEventListener("scroll", ocultarTip, {passive:true});
 function itemCinta(c){
-  if (c.var_pct==null) return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo, c.dec??2)}</span>`;
+  const ico = c.ico ? `<span class="mico">${c.ico}</span>` : "";
+  if (c.var_pct==null) return `${ico}<b>${c.ticker}</b><span class="px">${fmt(c.ultimo, c.dec??2)}</span>`;
   const dir = c.var_pct>0.00001 ? "▲" : c.var_pct<-0.00001 ? "▼" : "■";
-  return `<b>${c.ticker}</b><span class="px">${fmt(c.ultimo, c.dec??2)}</span><span class="vr ${cls(c.var_pct)}">${dir} ${fmt(Math.abs(c.var_pct))}%</span>`;
+  return `${ico}<b>${c.ticker}</b><span class="px">${fmt(c.ultimo, c.dec??2)}</span><span class="vr ${cls(c.var_pct)}">${dir} ${fmt(Math.abs(c.var_pct))}%</span>`;
 }
 function cinta(id, comps){
   const pista = document.getElementById("pista-"+id);
@@ -529,12 +532,28 @@ async function cargar24h(){
 }
 cargar24h(); setInterval(cargar24h, 30000);
 
+// íconos de la cinta de materias primas (dibujos propios, simples)
+const lingote = (a,b,c) => `<svg viewBox="0 0 16 16"><path d="M2 12.5l2.4-6h7.2l2.4 6z" fill="${a}" stroke="${c}" stroke-width=".9" stroke-linejoin="round"/><path d="M4.4 6.5l1-2.3h5.2l1 2.3" fill="${b}" stroke="${c}" stroke-width=".9" stroke-linejoin="round"/></svg>`;
+const barril = c => `<svg viewBox="0 0 16 16"><rect x="3.5" y="1.8" width="9" height="12.4" rx="2.4" fill="${c}"/><path d="M3.6 5.4h8.8M3.6 10.6h8.8" stroke="#0b1220" stroke-width="1.1" opacity=".55"/><ellipse cx="8" cy="2.6" rx="3.6" ry=".8" fill="#ffffff" opacity=".25"/></svg>`;
+const ICO_MAT = {
+  "GC=F": lingote("#f2c14e","#f7d777","#9a6b10"),
+  "SI=F": lingote("#c9d1d9","#e6ebf0","#6e7681"),
+  "HG=F": lingote("#d9824a","#eca274","#8a4a22"),
+  "CL=F": barril("#3a8dde"),
+  "BZ=F": barril("#2fbf71"),
+  "NG=F": `<svg viewBox="0 0 16 16"><path d="M8 1.5c.6 2.4 4.3 4.3 4.3 8.2A4.3 4.3 0 0 1 3.7 9.7c0-2 1.2-3.1 2-3.9.1 1.3.7 2.1 1.4 2.3C7 6.1 7.2 3.6 8 1.5z" fill="#4aa3ff"/><path d="M8 8.2c.3 1 1.9 1.7 1.9 3.3a1.9 1.9 0 0 1-3.8 0c0-.9.6-1.4 1-1.8.1.5.3.8.6.9-.1-.9 0-1.7.3-2.4z" fill="#bfe0ff"/></svg>`,
+  "ZS=F": `<svg viewBox="0 0 16 16"><ellipse cx="8" cy="8" rx="5.6" ry="4.4" transform="rotate(-30 8 8)" fill="#c8b06a"/><ellipse cx="6.4" cy="9" rx="1.6" ry="1.3" fill="#a88f45"/><ellipse cx="9.6" cy="7" rx="1.6" ry="1.3" fill="#a88f45"/></svg>`,
+  "ZC=F": `<svg viewBox="0 0 16 16"><path d="M8 1.5c2 0 3 2.6 3 6.2S10 14.5 8 14.5 5 11.3 5 7.7 6 1.5 8 1.5z" fill="#f2c14e"/><path d="M6.6 4v8.5M8 3v10.5M9.4 4v8.5" stroke="#c99a1e" stroke-width=".8"/><path d="M5 14.5C3 11 3.2 7 4 5.5c.8 3 2 6 4 9zM11 14.5c2-3.5 1.8-7.5 1-9-.8 3-2 6-4 9z" fill="#5fae4a"/></svg>`,
+  "ZW=F": `<svg viewBox="0 0 16 16"><path d="M8 15V4" stroke="#d9b45a" stroke-width="1.1"/><g fill="#e8c56b"><ellipse cx="6.6" cy="5" rx="1.1" ry="1.9" transform="rotate(-25 6.6 5)"/><ellipse cx="9.4" cy="5" rx="1.1" ry="1.9" transform="rotate(25 9.4 5)"/><ellipse cx="6.6" cy="8" rx="1.1" ry="1.9" transform="rotate(-25 6.6 8)"/><ellipse cx="9.4" cy="8" rx="1.1" ry="1.9" transform="rotate(25 9.4 8)"/><ellipse cx="6.6" cy="11" rx="1.1" ry="1.9" transform="rotate(-25 6.6 11)"/><ellipse cx="9.4" cy="11" rx="1.1" ry="1.9" transform="rotate(25 9.4 11)"/><ellipse cx="8" cy="2.6" rx="1" ry="1.7"/></g></svg>`,
+};
+// nombres cortos (por si el archivo de datos todavía trae los nombres viejos)
+const CORTO_MAT = {"Petróleo WTI":"WTI", "Petróleo Brent":"Brent", "Gas natural":"Gas"};
 // cinta de materias primas (Yahoo Finance, la actualiza el bot en cada vuelta; granos en US$/tn)
 async function cargarMaterias(){
   try{
     const d = await fetch("data/materias.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null);
     if(!d || !d.items || !d.items.length) return;
-    const items = d.items.map((x,i)=>({ticker:x.nombre, ultimo:x.precio, var_pct:x.var_pct, peso_pct:-i, dec: x.precio<10 ? 3 : 2}));
+    const items = d.items.map((x,i)=>({ticker:CORTO_MAT[x.nombre]||x.nombre, ultimo:x.precio, var_pct:x.var_pct, peso_pct:-i, dec: x.precio<10 ? 3 : 2, ico:ICO_MAT[x.simbolo]}));
     document.getElementById("cinta-mat").style.display = ""; ACT.mat = hhmm(d.actualizado); estadoCintas();
     cinta("mat", items);
   }catch(e){}
