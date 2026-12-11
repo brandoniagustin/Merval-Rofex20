@@ -60,8 +60,9 @@
   .cinta-tit{display:inline-flex;align-items:center;gap:8px;min-width:150px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
   .cinta-top .cinta{flex:1;min-width:0}
   .cinta-int{margin-top:8px}
-  .mico{display:inline-flex;align-items:center;margin-right:-2px}
+  .mico{display:inline-flex;align-items:center;align-self:center;margin-right:-2px;height:19px}
   .mico svg{width:19px;height:19px;display:block}
+  .mico svg[viewBox="0 0 18 12"]{width:21px;height:14px;border-radius:2px}
   .cinta-tit .ico{height:16px;width:auto;flex:none;border-radius:2px}
   .ctx{display:flex;flex-direction:column;gap:3px}
   .cest{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.2px;text-transform:none;color:var(--mut)}
@@ -490,7 +491,7 @@ async function cargarInternacional(){
   try{
     const d = await fetch("data/internacional.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null);
     if(!d || !d.items || !d.items.length) return;
-    const items = d.items.map((x,i)=>({ticker:x.nombre, ultimo:x.precio, var_pct:x.var_pct, peso_pct:-i}));
+    const items = d.items.map((x,i)=>({ticker:x.nombre, ultimo:x.precio, var_pct:x.var_pct, peso_pct:-i, ico:ICO_INT[x.simbolo]}));
     document.getElementById("cinta-int").style.display = ""; ACT.int = hhmm(d.actualizado); estadoCintas();
     cinta("int", items);
   }catch(e){}
@@ -532,6 +533,9 @@ async function cargar24h(){
 }
 cargar24h(); setInterval(cargar24h, 30000);
 
+// íconos de la cinta de índices
+const BAND_USA = '<svg viewBox="0 0 18 12"><rect width="18" height="12" rx="1.5" fill="#fff"/><rect y="0.00" width="18" height="0.92" fill="#b22234"/><rect y="1.85" width="18" height="0.92" fill="#b22234"/><rect y="3.69" width="18" height="0.92" fill="#b22234"/><rect y="5.54" width="18" height="0.92" fill="#b22234"/><rect y="7.38" width="18" height="0.92" fill="#b22234"/><rect y="9.23" width="18" height="0.92" fill="#b22234"/><rect y="11.08" width="18" height="0.92" fill="#b22234"/><rect width="7.6" height="6.46" fill="#3c3b6e"/></svg>', BAND_BRA = '<svg viewBox="0 0 18 12"><rect width="18" height="12" rx="1.5" fill="#229e45"/><path d="M9 1.6L16.2 6 9 10.4 1.8 6z" fill="#f8e509"/><circle cx="9" cy="6" r="2.6" fill="#2b49a3"/></svg>';
+const ICO_INT = {"^GSPC":BAND_USA, "^DJI":BAND_USA, "^IXIC":BAND_USA, "^VIX":'<svg viewBox="0 0 16 16"><rect width="16" height="16" rx="3.5" fill="#3a1d24"/><path d="M2.5 9.5l2.4-3 2 4.6 2.4-7 2 6 2.2-2.4" fill="none" stroke="#f0616d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>', "EWZ":BAND_BRA, "^BVSP":BAND_BRA};
 // íconos de la cinta de materias primas (dibujos propios, simples)
 const lingote = (a,b,c) => `<svg viewBox="0 0 16 16"><path d="M2 12.5l2.4-6h7.2l2.4 6z" fill="${a}" stroke="${c}" stroke-width=".9" stroke-linejoin="round"/><path d="M4.4 6.5l1-2.3h5.2l1 2.3" fill="${b}" stroke="${c}" stroke-width=".9" stroke-linejoin="round"/></svg>`;
 const barril = c => `<svg viewBox="0 0 16 16"><rect x="3.5" y="1.8" width="9" height="12.4" rx="2.4" fill="${c}"/><path d="M3.6 5.4h8.8M3.6 10.6h8.8" stroke="#0b1220" stroke-width="1.1" opacity=".55"/><ellipse cx="8" cy="2.6" rx="3.6" ry=".8" fill="#ffffff" opacity=".25"/></svg>`;
