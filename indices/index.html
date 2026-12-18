@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>(function(){var t="noche";try{t=localStorage.getItem("tema")||"noche"}catch(e){}var r=document.documentElement;r.setAttribute("data-tema",t);r.setAttribute("data-theme",t==="dia"?"light":"dark")})()</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Merval&amp;Rofex20 · MSCI Merval y Rofex 20</title>
@@ -23,7 +24,7 @@
   .pill.off .dot{background:var(--down);animation:none}
   @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(47,191,113,.55)}70%{box-shadow:0 0 0 8px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
   #avisos{padding:0 28px}
-  .aviso{margin-top:14px;padding:9px 14px;border-radius:8px;background:rgba(214,168,75,.09);border:1px solid rgba(214,168,75,.35);color:#e9cf98;font-size:13px}
+  .aviso{margin-top:14px;padding:9px 14px;border-radius:8px;background:rgba(214,168,75,.09);border:1px solid rgba(214,168,75,.35);color:var(--t-gold);font-size:13px}
   main{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:22px 28px 30px}
   .col{display:flex;flex-direction:column;gap:16px;min-width:0}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
@@ -55,7 +56,7 @@
   .hist .cab{align-items:center;flex-wrap:wrap;gap:12px}
   .ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .ctrl button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);font:600 12px system-ui;padding:5px 10px;border-radius:7px;cursor:pointer}
-  .ctrl button.on{color:var(--txt);border-color:#3a4656;background:#222b36}
+  .ctrl button.on{color:var(--txt);border-color:var(--line2);background:var(--panel2)}
   .cinta-top{display:flex;align-items:center;gap:14px;margin:18px 28px 0;padding:8px 0 8px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
   .cinta-tit{display:inline-flex;align-items:center;gap:8px;min-width:150px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;white-space:nowrap}
   .cinta-top .cinta{flex:1;min-width:0}
@@ -68,11 +69,11 @@
   .cest{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.2px;text-transform:none;color:var(--mut)}
   .cdot{width:7px;height:7px;border-radius:50%;background:var(--mut);flex:none}
   .cest.ab .cdot{background:var(--up)} .cest.ce .cdot{background:var(--down)} .cest.pr .cdot{background:var(--acc)}
-  .cest.ce .ctxt{color:#e58b89}
-  .cdem{display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:0 5px;border-radius:4px;background:#ffffff0d;color:var(--mut);font-size:10px}
+  .cest.ce .ctxt{color:var(--t-red2)}
+  .cdem{display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:0 5px;border-radius:4px;background:var(--soft);color:var(--mut);font-size:10px}
   .cdem svg{width:10px;height:10px}
   .it{cursor:default}
-  .ctip{position:fixed;z-index:50;pointer-events:none;width:244px;background:#0d1117f2;border:1px solid #3a4656;border-radius:10px;padding:10px 12px 8px;box-shadow:0 8px 24px #0008;font-variant-numeric:tabular-nums;display:none}
+  .ctip{position:fixed;z-index:50;pointer-events:none;width:244px;background:var(--tip);border:1px solid var(--line2);border-radius:10px;padding:10px 12px 8px;box-shadow:0 8px 24px #0008;font-variant-numeric:tabular-nums;display:none}
   .ctip .tc{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .ctip b{font-size:13px;letter-spacing:.3px}
   .ctip .tp{font-size:13px;font-weight:600}
@@ -110,15 +111,15 @@
   .hwrap{position:relative}
   .hzoom{position:absolute;top:14px;left:14px;display:flex;gap:4px;opacity:.55;transition:opacity .2s}
   .hwrap:hover .hzoom{opacity:1}
-  .hzoom button{width:28px;height:26px;border-radius:6px;border:1px solid var(--line);background:#151b23e6;color:var(--txt);font:600 15px system-ui;line-height:1;cursor:pointer;padding:0}
-  .hzoom button:hover{border-color:#3a4656;background:#222b36}
+  .hzoom button{width:28px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:600 15px system-ui;line-height:1;cursor:pointer;padding:0}
+  .hzoom button:hover{border-color:var(--line2);background:var(--panel2)}
   svg.hnav{display:block;width:100%;height:58px;margin-top:2px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
   .hnav text{fill:var(--mut);font-size:10.5px}
   svg.hchart{display:block;width:100%;height:340px;margin-top:8px;touch-action:pan-y}
   .hayuda{position:absolute;left:10px;bottom:-2px;font-size:11px;color:var(--mut);pointer-events:none}
   .hwrap{padding-bottom:16px;user-select:none;-webkit-user-select:none}
   .hchart text{fill:var(--mut);font-size:11px}
-  .tip{position:absolute;pointer-events:none;background:#0d1117ee;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;white-space:nowrap;display:none}
+  .tip{position:absolute;pointer-events:none;background:var(--tip);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;white-space:nowrap;display:none}
   .tip b{display:block;font-size:14px}
   .tip{line-height:1.5;z-index:5}
   .ley{display:flex;gap:18px;color:var(--mut);font-size:12px;margin-top:6px;flex-wrap:wrap}
@@ -126,8 +127,8 @@
   .noticias{margin:0 28px 24px}
   .nfil{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 6px}
   .nfil button{padding:3px 8px;font-size:11px}
-  .nlista{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a4656 transparent}
-  .nlista::-webkit-scrollbar{width:8px} .nlista::-webkit-scrollbar-thumb{background:#3a4656;border-radius:4px}
+  .nlista{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+  .nlista::-webkit-scrollbar{width:8px} .nlista::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
   .nlwrap{position:relative}
   .nlwrap.mas::after{content:"";position:absolute;left:0;right:8px;bottom:0;height:34px;pointer-events:none;background:linear-gradient(transparent,var(--panel))}
   .ncuenta{font-size:11.5px;color:var(--mut);margin-top:8px}
@@ -138,8 +139,8 @@
   .ntit{font-size:14px;line-height:1.35}
   .ntit .rec{font-size:10px;font-weight:700;color:#0b1220;background:var(--acc);border-radius:3px;padding:0 5px;margin-right:6px;vertical-align:1px}
   .nfil button.rec{border-color:#d6a84b88;color:var(--acc)}
-  .nfil button.div{border-color:#2fbf7188;color:#5fd395}
-  .nfil button.bal{border-color:#5b8def88;color:#8fb0f5}
+  .nfil button.div{border-color:#2fbf7188;color:var(--t-up2)}
+  .nfil button.bal{border-color:#5b8def88;color:var(--t-blue2)}
   .nfil button.div.on{background:#2fbf71;color:#0b1220} .nfil button.bal.on{background:#5b8def;color:#0b1220}
   .ntit .rec.div{background:#2fbf71} .ntit .rec.bal{background:#5b8def}
   .nfil button.rec.on{background:var(--acc);color:#0b1220}
@@ -163,6 +164,17 @@
     td,th{padding-left:5px;padding-right:5px}
     .aporte .track{display:none}
   }
+</style>
+<style id="tema-dia-noche">
+:root{--line2:#3a4656;--row:#212935;--hover:#18202a;--track:#1f2731;--deep:#111720;--hi:#fff;--txt2:#c9d1d9;--tip:#0d1117f2;--soft:#ffffff0d;--chip:#232b36;
+ --tint-up:#1f3a2b;--tint-down:#3a1f24;--tint-usd:#123a3c;--tint-dl:#3a3018;--t-gold:#e9cf98;--t-up2:#5fd395;--t-blue2:#8fb0f5;--t-red2:#e58b89;color-scheme:dark}
+:root[data-tema=dia]{--bg:#f4f6f9;--panel:#ffffff;--panel2:#eef1f5;--line:#d9dee5;--txt:#1b2129;--mut:#5d6878;--up:#15803d;--down:#c62f3a;--acc:#b7861b;
+ --line2:#c3cad3;--row:#e6e9ee;--hover:#f0f3f7;--track:#e4e8ee;--deep:#f7f9fb;--hi:#0f1720;--txt2:#38424f;--tip:#fffffff5;--soft:#0000000a;--chip:#e9edf2;
+ --tint-up:#dcf3e4;--tint-down:#fbe1e3;--tint-usd:#d8f1f2;--tint-dl:#f6ecd2;--t-gold:#8a6414;--t-up2:#15803d;--t-blue2:#2f5fd0;--t-red2:#b4232f;color-scheme:light}
+:root[data-tema=dia] body{background:var(--bg);color:var(--txt)}
+:root[data-tema=dia] [style*="box-shadow"],:root[data-tema=dia] .tip{box-shadow:0 6px 24px rgba(20,30,45,.14)!important}
+[fill="var(--bg)"]{fill:var(--bg)}[fill="var(--panel2)"]{fill:var(--panel2)}[fill="var(--txt)"]{fill:var(--txt)}[stroke="var(--line2)"]{stroke:var(--line2)}[stroke="var(--mut)"]{stroke:var(--mut)}[stroke="var(--row)"]{stroke:var(--row)}
+
 </style>
 </head>
 <body>
@@ -334,7 +346,7 @@ function svgIntra(s){
   const mn=Math.min(...vals), mx=Math.max(...vals), r=(mx-mn)||1, Y=y=>p+(H-2*p)*(1-(y-mn)/r);
   const d=s.v.map((y,i)=>(i?"L":"M")+(i/(s.v.length-1)*W).toFixed(1)+" "+Y(y).toFixed(1)).join("");
   const ref = s.prev!=null ? s.prev : s.v[0], col = s.v[s.v.length-1]>=ref ? "var(--up)" : "var(--down)";
-  const base = s.prev!=null ? `<line x1="0" x2="${W}" y1="${Y(s.prev).toFixed(1)}" y2="${Y(s.prev).toFixed(1)}" stroke="#8b97a6" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : "";
+  const base = s.prev!=null ? `<line x1="0" x2="${W}" y1="${Y(s.prev).toFixed(1)}" y2="${Y(s.prev).toFixed(1)}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : "";
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${base}<path d="${d}L${W} ${H}L0 ${H}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.7" vector-effect="non-scaling-stroke"/></svg>`;
 }
 const hTip = t => new Date(t*1000).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
@@ -409,7 +421,7 @@ function grafico(id, r){
   const area = `${X(s[0][0]).toFixed(1)},${H-pb} ${pts} ${X(s[s.length-1][0]).toFixed(1)},${H-pb}`;
   let g = "";
   for(let i=0;i<=3;i++){ const v = lo + (hi-lo)*(i+0.5)/4, y=Y(v);
-    g += `<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#262f3b" stroke-width="1"/>
+    g += `<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--row)" stroke-width="1"/>
           <text x="${W-pr+8}" y="${y+4}">${fmt(v, v<1000?2:0)}</text>`; }
   for(let h=11;h<=17;h++){ const t=new Date(d0); t.setHours(h,0,0,0); const x=X(t.getTime());
     g += `<text x="${x}" y="${H-5}" text-anchor="${h==11?'start':h==17?'end':'middle'}">${h}:00</text>`; }
@@ -418,7 +430,7 @@ function grafico(id, r){
   svg.innerHTML = `<defs><linearGradient id="gr-${id}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
     ${g}
-    <line x1="0" x2="${W-pr}" y1="${yb}" y2="${yb}" stroke="#8b97a6" stroke-dasharray="4 4" stroke-width="1"/>
+    <line x1="0" x2="${W-pr}" y1="${yb}" y2="${yb}" stroke="var(--mut)" stroke-dasharray="4 4" stroke-width="1"/>
     <polygon points="${area}" fill="url(#gr-${id})"/>
     <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <circle cx="${X(lt)}" cy="${Y(lv)}" r="3.5" fill="${color}"/>`;
@@ -668,7 +680,7 @@ function dibujarHist(){
   const redondos=()=>{ const raw=(vmax-vmin)/5, p=10**Math.floor(Math.log10(raw)), n=raw/p, st=(n<1.5?1:n<3?2:n<7?5:10)*p; for(let v=Math.ceil(vmin/st)*st; v<=vmax; v+=st) ticks.push(v); };
   if(H.log && Math.log10(vmax/vmin)>1.2){ const e0=Math.floor(Math.log10(vmin)), e1=Math.ceil(Math.log10(vmax)), mult=(e1-e0)>3?[1]:[1,2,5];
     for(let e=e0;e<=e1;e++) for(const m of mult){ const v=m*10**e; if(v>=vmin&&v<=vmax) ticks.push(v); } } else redondos();
-  for(const v of ticks){ const y=Y(v); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#262f3b"/><text x="${W-pr+8}" y="${y+4}">${fmt(v,dec(vmax))}</text>`; }
+  for(const v of ticks){ const y=Y(v); g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--row)"/><text x="${W-pr+8}" y="${y+4}">${fmt(v,dec(vmax))}</text>`; }
   g += ejeX(d,i0,i1,X,pt,Hh-pb,Hh-6);
   if(H.ind==="merval"){ const iT=d.findIndex(p=>p.msci); if(iT>i0 && iT<=i1){ const x=X(iT)-cw/2; g+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${Hh-pb}" stroke="#d6a84b" stroke-dasharray="3 4" opacity=".7"/><text x="${x-6}" y="${pt+10}" text-anchor="end" style="fill:#d6a84b">MSCI</text>`; } }
   // precio
@@ -685,8 +697,8 @@ function dibujarHist(){
   }
   svg.innerHTML = `<defs><clipPath id="hclip"><rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${Hh-pt-pb}"/></clipPath></defs>`
     + g + `<g clip-path="url(#hclip)">${cuerpo}</g>`
-    + `<line id="hx" y1="${pt}" y2="${Hh-pb}" stroke="#8b97a6" opacity="0"/><line id="hy" x1="${pl}" x2="${W-pr}" stroke="#8b97a6" stroke-dasharray="2 3" opacity="0"/>`
-    + `<rect id="hytag" width="${pr-4}" height="18" rx="3" fill="#2a3442" opacity="0"/><text id="hytxt" fill="#e6edf3" opacity="0"></text>`;
+    + `<line id="hx" y1="${pt}" y2="${Hh-pb}" stroke="var(--mut)" opacity="0"/><line id="hy" x1="${pl}" x2="${W-pr}" stroke="var(--mut)" stroke-dasharray="2 3" opacity="0"/>`
+    + `<rect id="hytag" width="${pr-4}" height="18" rx="3" fill="var(--panel2)" opacity="0"/><text id="hytxt" fill="var(--txt)" opacity="0"></text>`;
   dibujarNav();
   // textos
   const PER={D:"diarias",S:"semanales",M:"mensuales"}[per];
@@ -732,10 +744,10 @@ function dibujarNav(){
   for(let i=1;i<n;i++){ const a=new Date(d[i-1].t).getFullYear(), b=new Date(d[i].t).getFullYear();
     if(a!==b){ const x=X(i); if(x-ultX>40){ anios+=`<text x="${x}" y="${Hn-3}" text-anchor="middle">${b}</text>`; ultX=x; } } }
   H.nav={W,pl,pr,n,X};
-  svg.innerHTML = `<rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${Hn-pt-pb}" rx="4" fill="#1b222c"/>`
+  svg.innerHTML = `<rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${Hn-pt-pb}" rx="4" fill="var(--panel2)"/>`
     + `<polyline points="${pts.join(" ")}" fill="none" stroke="#5b8def" stroke-width="1.1" opacity=".8"/>`
-    + `<rect x="${pl}" y="${pt}" width="${Math.max(0,xa-pl)}" height="${Hn-pt-pb}" fill="#0d1117" opacity=".55"/>`
-    + `<rect x="${xb}" y="${pt}" width="${Math.max(0,W-pr-xb)}" height="${Hn-pt-pb}" fill="#0d1117" opacity=".55"/>`
+    + `<rect x="${pl}" y="${pt}" width="${Math.max(0,xa-pl)}" height="${Hn-pt-pb}" fill="var(--bg)" opacity=".55"/>`
+    + `<rect x="${xb}" y="${pt}" width="${Math.max(0,W-pr-xb)}" height="${Hn-pt-pb}" fill="var(--bg)" opacity=".55"/>`
     + `<rect id="nwin" x="${xa}" y="${pt}" width="${Math.max(2,xb-xa)}" height="${Hn-pt-pb}" fill="#d6a84b" fill-opacity=".08" stroke="#d6a84b" stroke-opacity=".7" style="cursor:grab"/>`
     + `<rect x="${xa-3}" y="${pt+(Hn-pt-pb)/2-9}" width="6" height="18" rx="2" fill="#d6a84b" style="cursor:ew-resize"/>`
     + `<rect x="${xb-3}" y="${pt+(Hn-pt-pb)/2-9}" width="6" height="18" rx="2" fill="#d6a84b" style="cursor:ew-resize"/>` + anios;
@@ -775,7 +787,7 @@ function ejeX(d,i0,i1,X,y1,y2,yt){
     else { const paso = span>60?7:span>25?3:1; if(b.getMonth()!==a.getMonth()) marcas.push([i,`${MES[b.getMonth()]} ${String(b.getFullYear()).slice(2)}`]); else if(paso<=3 && (i-i0)%paso===0) marcas.push([i,`${b.getDate()}`]); } }
   let ultX=-1e9;
   for(const [i,txt] of marcas){ const x=X(i); if(x-ultX<46) continue; ultX=x;
-    g+=`<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="#1d2530"/><text x="${x}" y="${yt}" text-anchor="middle">${txt}</text>`; }
+    g+=`<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="var(--row)"/><text x="${x}" y="${yt}" text-anchor="middle">${txt}</text>`; }
   return g;
 }
 // ---- interacción
