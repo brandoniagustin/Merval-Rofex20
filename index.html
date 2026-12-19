@@ -450,8 +450,13 @@ function cinta(id, comps){
   for (const c of orden) CINTA[id].px[c.ticker] = c.ultimo;
 }
 
+const GRAF_ULT = {};
+window.addEventListener("resize", () => { for(const k in GRAF_ULT) grafico(k, GRAF_ULT[k]); });
 function grafico(id, r){
-  const svg = document.getElementById("ch-"+id), W=640, H=210, pl=0, pr=62, pt=10, pb=22;
+  GRAF_ULT[id] = r;
+  // el ancho del dibujo es el ancho real del gráfico, así las letras no se estiran ni se achican en el celular
+  const svg = document.getElementById("ch-"+id), W=Math.round(svg.getBoundingClientRect().width)||640, H=210, pl=0, pr=62, pt=10, pb=22;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const s = r.serie; if(!s.length){svg.innerHTML="";return;}
   const d0 = new Date(s[s.length-1][0]); const ini = new Date(d0); ini.setHours(11,0,0,0);
   const fin = new Date(d0); fin.setHours(17,0,0,0);
@@ -466,7 +471,7 @@ function grafico(id, r){
   for(let i=0;i<=3;i++){ const v = lo + (hi-lo)*(i+0.5)/4, y=Y(v);
     g += `<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--row)" stroke-width="1"/>
           <text x="${W-pr+8}" y="${y+4}">${fmt(v, v<1000?2:0)}</text>`; }
-  for(let h=11;h<=17;h++){ const t=new Date(d0); t.setHours(h,0,0,0); const x=X(t.getTime());
+  for(let h=11;h<=17;h++){ if(W<480 && h%2==0) continue; const t=new Date(d0); t.setHours(h,0,0,0); const x=X(t.getTime());
     g += `<text x="${x}" y="${H-5}" text-anchor="${h==11?'start':h==17?'end':'middle'}">${h}:00</text>`; }
   const yb = Y(r.base);
   const [lt,lv] = s[s.length-1];
@@ -706,7 +711,7 @@ function vistaRango(){
 function dibujarHist(){
   const svg=document.getElementById("hchart"), d=H.d; if(!H.vista || d.length<2){ svg.innerHTML=""; return; }
   const {i0,i1}=H.vista, nV=i1-i0+1;
-  const W = Math.round(svg.getBoundingClientRect().width)||1200, Hh=340, pl=8, pr=82, pt=14, pb=24;
+  const W = Math.round(svg.getBoundingClientRect().width)||1200, Hh=Math.round(svg.getBoundingClientRect().height)||340, pl=8, pr=82, pt=14, pb=24;
   svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);
   const velas = H.tipo==="velas", per=periodo();
   const cw=(W-pl-pr)/nV, X=i=>pl+(i-i0+0.5)*cw;
@@ -982,6 +987,8 @@ section[id],div[id].bloque,h2[id]{scroll-margin-top:calc(var(--navh,45px) + var(
  code,.feed{word-break:break-all;white-space:normal}
  div:has(> table),details:has(> table){overflow-x:auto;-webkit-overflow-scrolling:touch}
  .stats{flex-wrap:wrap;gap:8px 18px!important}
+ .hayuda{position:static!important;display:block;margin-top:6px;line-height:1.4}
+ .hwrap{padding-bottom:0!important}
 }
 .acab--min .acab-h .t-k,.acab--min .acab-h .t-s,.acab--min .acab-bandera,.acab--min .leyenda-autor,.acab--min .acab-der{display:none!important}
 .acab--min .acab-h .t-m{font-size:20px!important}
