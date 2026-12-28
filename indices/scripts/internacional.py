@@ -22,6 +22,9 @@ ACTIVOS = [
     ("^VIX", "VIX", ""),
     ("EWZ", "EWZ", "US$"),
     ("^BVSP", "Bovespa", ""),
+    ("^STOXX50E", "Euro Stoxx 50", ""),
+    ("000001.SS", "Shanghai", ""),
+    ("^N225", "Nikkei 225", ""),
 ]
 
 
